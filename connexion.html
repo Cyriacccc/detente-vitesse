@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Connexion · Détente et vitesse</title>
+<meta name="theme-color" content="#1d3fd1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#0f1640;--mute:#5a628a;--line:#cfd6f5;--soft:#eef1ff;--blue:#1d3fd1;--red:#d81f1a}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f26;--ink:#eef1ff;--mute:#a3abd6;--line:#2b3366;--soft:#151b3d;--blue:#6f8bff}}
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--blue);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 22px 26px;text-align:center}
+header img{width:76px;height:76px;border-radius:20px;box-shadow:0 6px 18px #0004}
+h1{font:800 38px/1 "Barlow Condensed",sans-serif;margin:14px 0 4px;letter-spacing:.3px}header p{margin:0;opacity:.9}
+main{width:100%;max-width:420px;margin:0 auto;padding:22px 20px 40px}
+.onglets{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:18px}
+.onglets button{font:600 16px Barlow,sans-serif;border:0;background:none;color:var(--mute);padding:11px;border-radius:11px;cursor:pointer}
+.onglets button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0002}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
+input[type=email],input[type=password]{width:100%;font:inherit;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:inherit;min-height:50px}
+input:focus{outline:2px solid var(--blue);outline-offset:1px}
+.btn{display:block;width:100%;margin-top:20px;font:800 21px "Barlow Condensed",sans-serif;letter-spacing:.3px;background:var(--red);color:#fff;border:0;border-radius:14px;padding:14px;cursor:pointer}
+.btn:disabled{opacity:.6}.lien{background:none;border:0;color:var(--blue);font:600 15px Barlow,sans-serif;padding:10px 0;cursor:pointer;text-decoration:underline}
+.case{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;color:var(--mute)}.case input{width:20px;height:20px;margin-top:2px}
+#msg{min-height:24px;margin-top:14px;font-size:15px}#msg.err{color:var(--red)}#msg.ok{color:var(--blue)}
+.mute{color:var(--mute);font-size:14px}[hidden]{display:none!important}
+</style>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+</head>
+<body>
+<header><img src="icone-192.png" alt=""><h1>Détente et vitesse</h1><p>Tes programmes, tes séances, ta progression.</p></header>
+<main>
+ <div class="onglets" id="onglets"><button type="button" data-m="in" aria-pressed="true">Se connecter</button><button type="button" data-m="up" aria-pressed="false">Créer un compte</button></div>
+ <form id="f" novalidate>
+  <div id="blocMail"><label for="mail">Adresse e-mail</label><input type="email" id="mail" autocomplete="email" required></div>
+  <div id="blocMdp"><label for="mdp">Mot de passe</label><input type="password" id="mdp" autocomplete="current-password" minlength="6" required>
+   <p class="mute" id="aideMdp" hidden>6 caractères minimum.</p></div>
+  <label class="case" id="blocAncien" hidden><input type="checkbox" id="ancien" checked><span>Récupérer dans ce compte les séances déjà enregistrées sur cet appareil</span></label>
+  <button class="btn" id="go">Se connecter</button>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <button type="button" class="lien" id="oubli">Mot de passe oublié ?</button>
+ </form>
+ <p class="mute" id="sansCfg" hidden>Les comptes ne sont pas encore activés sur cette appli. <a href="./">Ouvrir l'appli sans compte</a></p>
+</main>
+<script>
+(function(){
+const C=window.DV_CONFIG||{},$=i=>document.getElementById(i),ANC="detente-vitesse-1";
+if(!(C.url&&C.cle)){$("f").hidden=true;$("onglets").hidden=true;$("sansCfg").hidden=false;return}
+const sb=supabase.createClient(C.url,C.cle);let mode="in";
+const msg=(t,c)=>{$("msg").textContent=t;$("msg").className=c||""};
+const ancien=()=>{try{const o=JSON.parse(localStorage.getItem(ANC)||"{}");return o.h&&Object.keys(o.h).length?o:null}catch(e){return null}};
+function poser(m){mode=m;document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+ $("blocMail").hidden=m==="neuf";$("blocMdp").hidden=m==="oubli";$("aideMdp").hidden=!(m==="up"||m==="neuf");$("oubli").hidden=m!=="in";
+ $("mdp").autocomplete=m==="in"?"current-password":"new-password";$("blocAncien").hidden=!(ancien()&&(m==="in"||m==="up"));
+ $("go").textContent={in:"Se connecter",up:"Créer mon compte",oubli:"Recevoir un lien",neuf:"Enregistrer le mot de passe"}[m];
+ $("onglets").hidden=m==="neuf";$("mdp").previousElementSibling.textContent=m==="neuf"?"Nouveau mot de passe":"Mot de passe";msg("")}
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>poser(b.dataset.m));
+$("oubli").onclick=()=>{poser("oubli");$("onglets").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false"))};
+function entrer(user){const k="detente-vitesse-1-"+user.id,a=ancien();
+ try{if(a&&$("ancien").checked&&!$("blocAncien").hidden){const m=JSON.parse(localStorage.getItem(k)||"{}");if(!m.h||!Object.keys(m.h).length){localStorage.setItem(k,JSON.stringify({...a,...m,h:{...a.h,...(m.h||{})},t:{...(a.t||{}),...(m.t||{})}}))}}}catch(e){}
+ location.replace("./"+(location.hash&&!/access_token|error|type=/.test(location.hash)?location.hash:""))}
+const FR={"Invalid login credentials":"E-mail ou mot de passe incorrect.","Email not confirmed":"Confirme d'abord ton adresse : clique sur le lien reçu par e-mail.","User already registered":"Un compte existe déjà avec cette adresse. Connecte-toi.","Password should be at least 6 characters.":"Le mot de passe doit faire au moins 6 caractères."};
+const fr=e=>FR[e&&e.message]||(/rate limit/i.test(e&&e.message)?"Trop de tentatives. Réessaie dans quelques minutes.":/network|fetch/i.test(e&&e.message)?"Pas de connexion internet.":"Erreur : "+((e&&e.message)||"inconnue"));
+$("f").onsubmit=async ev=>{ev.preventDefault();const mail=$("mail").value.trim(),mdp=$("mdp").value;
+ if(mode!=="neuf"&&!/^\S+@\S+\.\S+$/.test(mail))return msg("Entre une adresse e-mail valide.","err");
+ if(mode!=="oubli"&&mdp.length<6)return msg("Le mot de passe doit faire au moins 6 caractères.","err");
+ $("go").disabled=true;msg("Un instant…");try{
+  if(mode==="in"){const{data,error}=await sb.auth.signInWithPassword({email:mail,password:mdp});if(error)throw error;return entrer(data.user)}
+  if(mode==="up"){const{data,error}=await sb.auth.signUp({email:mail,password:mdp,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+   if(data.session)return entrer(data.user);if(data.user&&data.user.identities&&!data.user.identities.length)throw{message:"User already registered"};
+   msg("Compte créé. Ouvre l'e-mail de confirmation et clique sur le lien, puis reviens te connecter.","ok");return}
+  if(mode==="oubli"){const{error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname});if(error)throw error;msg("Si un compte existe avec cette adresse, tu vas recevoir un lien pour choisir un nouveau mot de passe.","ok");return}
+  if(mode==="neuf"){const{data,error}=await sb.auth.updateUser({password:mdp});if(error)throw error;msg("Mot de passe changé.","ok");return setTimeout(()=>entrer(data.user),700)}
+ }catch(e){msg(fr(e),"err")}finally{$("go").disabled=false}};
+sb.auth.onAuthStateChange((ev,s)=>{if(ev==="PASSWORD_RECOVERY")return poser("neuf");if(ev==="SIGNED_IN"&&s&&/access_token|code=/.test(location.href)&&mode!=="neuf")setTimeout(()=>mode!=="neuf"&&entrer(s.user),300)});
+sb.auth.getSession().then(({data})=>{if(data.session&&!/type=recovery/.test(location.href)&&mode!=="neuf")entrer(data.session.user)});
+poser("in");
+})();
+</script>
+</body>
+</html>

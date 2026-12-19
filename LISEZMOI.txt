@@ -1,4 +1,10 @@
-Détente et vitesse — version autonome
-Site statique : il suffit de mettre tout le contenu de ce dossier en ligne (Netlify, Vercel, GitHub Pages...).
-Les séances sont enregistrées dans le navigateur de chaque personne (rien n'est envoyé à un serveur).
-Pour récupérer tes séances de la version Claude : Suivi > Exporter mes données dans la version Claude, puis Importer une sauvegarde ici.
+Détente et vitesse — site statique (Vercel, Netlify...)
+
+Sans configuration : appli sans comptes, séances gardées sur l'appareil.
+
+Activer les comptes (Supabase, gratuit) :
+1. supabase.com > New project.
+2. SQL Editor > New query : coller supabase.sql > Run.
+3. Authentication > URL Configuration : Site URL = l'adresse Vercel du site.
+4. Project Settings > API : copier "Project URL" et la clé "anon public" dans config.js.
+Chaque utilisateur s'inscrit avec son e-mail ; ses données sont visibles par lui seul (règles RLS de supabase.sql).

@@ -39,7 +39,10 @@ async function sb(chemin, jeton, init = {}) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { erreur: "methode" });
-  if (!process.env.ANTHROPIC_API_KEY) return json(res, 503, { erreur: "cle" });
+  const CLE = String(process.env.ANTHROPIC_API_KEY || "").replace(/\s+/g, "");
+  if (!CLE) return json(res, 503, { erreur: "cle" });
+  // Une clé recopiée à la main peut contenir un caractère non ASCII (tiret long, lettre accentuée…).
+  if (/[^\x21-\x7e]/.test(CLE) || !CLE.startsWith("sk-ant-")) { console.error("DupFit IA : clé mal formée, longueur", CLE.length); return json(res, 503, { erreur: "cle_invalide" }); }
 
   // 1. Seules les personnes connectées à l'appli peuvent utiliser l'IA.
   const jeton = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
@@ -57,7 +60,7 @@ export default async function handler(req, res) {
   if (demande.length > 800 || contexte.length > 60000) return json(res, 413, { erreur: "trop" });
 
   try {
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY.replace(/\s+/g, "") }); // enlève espaces et sauts de ligne collés par erreur
+    const client = new Anthropic({ apiKey: CLE });
     const r = await client.beta.messages.parse({
       model: "claude-opus-5-5",
       max_tokens: 16000,

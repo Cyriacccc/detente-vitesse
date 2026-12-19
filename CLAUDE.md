@@ -1,0 +1,48 @@
+# DupFit — notes pour Claude Code
+
+Appli web d'entraînement athlétique (détente verticale, vitesse, appuis, force, mobilité), en français, pensée pour le téléphone (PWA). Le propriétaire l'appelle **DupFit** (ancien nom : « Détente et vitesse »). Contenu tiré des vidéos Instagram de iamkeen1k._ : on le crédite seulement en pied de page.
+
+## Préférences du propriétaire
+- Il écrit en français : réponds en français, simplement, sans jargon.
+- Il aime qu'on fasse tout d'un coup, puis qu'on teste et mette en ligne.
+- UX avant tout : propre, stylé, pro, même style partout, **pas de surcharge**. On range les nouveautés dans l'existant (modes segmentés, vues) plutôt que d'ajouter des pages.
+- Ne jamais écrire de clé secrète dans le code ni dans un commit.
+
+## Fichiers
+- `index.html` : toute l'appli (HTML + CSS + JS, ~1700 lignes, sans build). Le JS principal est dans un bloc `{ ... }` : ses constantes ne sont pas globales.
+- `moteur.js`, `mouvements.js`, `three.min.js` : mannequin et mouvements 3D (`Moteur.Vue` : `carte()`, `teintes({muscle:couleur})`, `taille()`, `rendre()`, `perso.g` = groupe Three.js).
+- `comptes.js` : comptes Supabase (redirige vers `connexion.html` sans session), fusion locale/serveur des données (`fusion`), sauvegarde `window.DV_push`, groupes `window.DV_G`. Expose `DV_COMPTES`, `DV_USER`, `DV_sb`.
+- `config.js` : URL Supabase + clé **publishable** (publique, normale côté client). `supabase.js` : client Supabase.
+- `api/coach.js` : fonction serverless Vercel pour l'IA. `package.json` (type module, `@anthropic-ai/sdk`, `zod`), `vercel.json` (maxDuration 300).
+- `supabase.sql` : schéma complet à exécuter dans le SQL Editor de Supabase.
+- `sw.js` : service worker. **Incrémenter la constante de cache `V` (ex. `dv-12` → `dv-13`) à chaque mise en ligne**, sinon les téléphones gardent l'ancienne version.
+- `LISEZMOI.txt` : mise en place pas à pas.
+
+## État de l'appli (`S`)
+Gardé dans `localStorage` (clé `DV_KEY`, par utilisateur) et synchronisé dans la table `donnees`. `save()` écrit en local, appelle `DV_push` et publie les stats de groupe. Principaux champs : `h` (historique des séances), `t` (tests), `profil`, `ia` (programmes IA), `iaActif` ({id,debut} = programme principal), `iaQ` (fil de questions), `nut` ({p profil nutrition, plan, j:{"AAAA-MM-JJ":kcal}, pds:{date:kg}}), `vue` (onglets choisis : `cm` mode du coach, `sv` vue du suivi), `pseudo`.
+
+## Fonctionnalités
+- Programmes, séances guidées, exercices en 3D, rappels (.ics / Google Agenda, pas de notifications web).
+- **Coach IA** (onglet `#coach`), 3 modes : *Programme* (crée un PROGRAMME de plusieurs semaines et séances, jamais une seule séance ; dictée vocale + photos/vidéo, la vidéo = 4 images), *Nutrition* (calories, macros, repas), *Questions* (conseils sur les exercices de l'appli). « Suivre ce programme » le met en programme principal en haut de l'accueil et du Suivi.
+- **Suivi** (`#suivi`), 2 vues : *Entraînement* (bilan de semaine, progression par muscle, mannequin) et *Nutrition* (calories du jour, mannequin qui prend la silhouette taille/poids et se colore selon les calories, poids/IMC, graphique 14 jours).
+- **Groupes** (`#groupes`, version en ligne seulement) : code d'invitation à 6 caractères, séances de la semaine de chacun, séries, fil d'activité. Seuls pseudo + résumé des séances sont partagés.
+
+## IA (api/coach.js)
+- Modèle `claude-opus-5-5`, `client.beta.messages.parse` avec sortie structurée (zod), beta `server-side-fallback-2026-07-01` + `fallbacks: "default"`.
+- Corps de requête : `{mode: "programme"|"conseil"|"nutrition", demande, contexte, images?, historique?}`. Les consignes serveur sont copiées des constantes client `IA_CONSIGNES`, `IA_CONSEIL`, `IA_NUTRI` de `index.html` : **les garder synchronisées**.
+- Vérifie le jeton Supabase (`/auth/v1/user`), limite par jour via la RPC `compter_ia` (variable `DUPFIT_IA_LIMITE`, 20 par défaut).
+- Clé lue dans `CLE_API_ANTHROPIC` (puis `ANTHROPIC_API_KEY`, qui contient une ancienne clé invalide à supprimer dans Vercel).
+
+## Hébergement
+- GitHub : `Cyriacccc/detente-vitesse`, branche `main`. Chaque push sur `main` redéploie Vercel (projet `cyriac1/dupfit`, https://dupfit.vercel.app) en ~1 minute.
+- Supabase : projet `wmefikjvmqealolnunez`. Tables `donnees` (données par utilisateur), `usage_ia` (compteur IA), `groupes` et `membres` (groupes d'amis), toutes avec RLS. Fonctions : `supprimer_mon_compte`, `compter_ia`, `mes_groupes`, `creer_groupe`, `rejoindre_groupe`. Tout est déjà exécuté en production ; pour un changement de schéma, ajouter le SQL à `supabase.sql` et l'exécuter dans le SQL Editor.
+- Il existe aussi une copie « version Claude » (artifact claude.ai, sans comptes ni groupes, IA via `claude.use("sample")`). Elle n'est plus à maintenir depuis VS Code.
+
+## Tester
+- Lancer en local : `npx http-server -p 8101 -c-1 .` puis ouvrir http://127.0.0.1:8101 (sans `config.js` valide, l'appli tourne sans comptes). `api/coach` ne tourne qu'avec `vercel dev` et une clé dans l'environnement.
+- Vérifier sur téléphone après chaque mise en ligne (vider le cache si besoin).
+
+## Reste à tester
+- Dictée vocale sur un vrai téléphone (Safari iOS ne la prend pas toujours en charge).
+- Groupes avec un vrai deuxième compte.
+- Plan nutrition généré en vrai en ligne (seul le mode Questions a été testé en production).

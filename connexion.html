@@ -79,7 +79,7 @@ $("f").onsubmit=async ev=>{ev.preventDefault();const mail=$("mail").value.trim()
  }catch(e){msg(fr(e),"err")}finally{$("go").disabled=false}};
 sb.auth.onAuthStateChange((ev,s)=>{if(ev==="PASSWORD_RECOVERY")return poser("neuf");if(ev==="SIGNED_IN"&&s&&/access_token|code=/.test(location.href)&&mode!=="neuf")setTimeout(()=>mode!=="neuf"&&entrer(s.user),300)});
 sb.auth.getSession().then(({data})=>{if(data.session&&!/type=recovery/.test(location.href)&&mode!=="neuf")entrer(data.session.user)});
-poser("in");
+poser("in");if(location.hash==="#supprime"){msg("Ton compte et tes séances ont été supprimés.","ok");history.replaceState(null,"",location.pathname)}
 })();
 </script>
 </body>

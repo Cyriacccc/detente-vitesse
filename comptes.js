@@ -20,7 +20,7 @@
  addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&attente){clearTimeout(minuteur);envoyer(attente)}});
  window.DV_deconnexion=async()=>{try{if(attente)await envoyer(attente);await sb?.auth.signOut()}catch(e){}try{localStorage.removeItem(tk)}catch(e){}location.replace("connexion.html")};
  addEventListener("load",async()=>{try{
-  sb=supabase.createClient(C.url,C.cle);
+  sb=supabase.createClient(C.url,C.cle);window.DV_sb=sb;
   sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")location.replace("connexion.html")});
   const{data:s}=await sb.auth.getSession();if(!s.session)return location.replace("connexion.html");
   const{data,error}=await sb.from("donnees").select("data").eq("user_id",uid).maybeSingle();if(error)throw error;
@@ -28,4 +28,26 @@
   if(jF!==JSON.stringify(L)){localStorage.setItem(KEY,jF);if(!sessionStorage.getItem("dv-recharge")){sessionStorage.setItem("dv-recharge","1");return location.reload()}}
   sessionStorage.removeItem("dv-recharge");if(jF!==dernierEnvoi)envoyer(F);else msg("Séances sauvegardées dans ton compte.")
  }catch(e){msg("Connexion à ton compte impossible pour l'instant. Tes séances restent sur cet appareil.")}});
+})();
+
+/* ---------- Mon compte ---------- */
+(function(){if(!window.DV_COMPTES||!window.DV_USER&&window.DV_KEY==="detente-vitesse-attente")return;
+ const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),$=i=>document.getElementById(i);
+ const st=document.createElement("style");st.textContent=".hero{position:relative}#dvCompte{position:absolute;top:calc(var(--st,0px) + 12px);right:14px;width:46px;height:46px;border-radius:50%;border:2px solid #fff8;background:#fff2;color:#fff;font:800 20px 'Barlow Condensed',sans-serif;cursor:pointer;z-index:2}#dvCompte:active{background:#fff4}.dvc label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}.dvc input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:inherit;min-height:48px;box-sizing:border-box}.dvc h3{margin:22px 0 4px}.dvc .rouge{background:var(--red);color:#fff}.dvc .msgc{min-height:22px;font-size:15px;margin:8px 0 0}";document.head.appendChild(st);
+ function bouton(){const h=document.querySelector("#vue-programmes .hero");if(!h||$("dvCompte"))return;const b=document.createElement("button");b.id="dvCompte";b.type="button";b.setAttribute("aria-label","Mon compte");b.textContent=(window.DV_USER||"?")[0].toUpperCase();b.onclick=ouvrir;h.appendChild(b)}
+ addEventListener("DOMContentLoaded",bouton);addEventListener("load",bouton);
+ window.DV_compte=ouvrir;
+ function ouvrir(){const dlg=window.DV_dlg;if(typeof dlg!=="function")return;
+  dlg("Mon compte",`<div class="dvc"><p>Connecté avec <b>${esc(window.DV_USER)}</b></p><p class="mute" id="dvcSync" style="font-size:14px">${esc(($("dvSync")||{}).textContent||"")}</p>
+  <h3>Changer de mot de passe</h3><form id="dvcMdp" novalidate><label for="dvcA">Mot de passe actuel</label><input type="password" id="dvcA" autocomplete="current-password"><label for="dvcN">Nouveau mot de passe</label><input type="password" id="dvcN" autocomplete="new-password" minlength="6"><button class="btn" style="margin-top:14px">Changer le mot de passe</button><p class="msgc" id="dvcM1" role="status"></p></form>
+  <h3>Mes données</h3><p class="mute" style="font-size:14px">Tes séances sont dans ton compte. Tu peux aussi en garder une copie.</p><button class="btn alt" type="button" data-bk="exp">Exporter mes données</button>
+  <button class="btn alt" type="button" id="dvcOut" style="margin-top:22px">Se déconnecter</button>
+  <h3>Supprimer mon compte</h3><p class="mute" style="font-size:14px">Ton compte et toutes tes séances seront effacés définitivement. Écris SUPPRIMER pour confirmer.</p><input id="dvcS" autocomplete="off" aria-label="Écris SUPPRIMER pour confirmer"><button class="btn rouge" type="button" id="dvcDel" style="margin-top:10px">Supprimer définitivement</button><p class="msgc" id="dvcM2" role="status"></p></div>`);
+  $("dvcOut").onclick=()=>window.DV_deconnexion();
+  $("dvcMdp").onsubmit=async e=>{e.preventDefault();const m=t=>$("dvcM1").textContent=t,a=$("dvcA").value,n=$("dvcN").value;if(!a)return m("Entre ton mot de passe actuel.");if(n.length<6)return m("Le nouveau mot de passe doit faire au moins 6 caractères.");
+   const sb=window.DV_sb;if(!sb)return m("Pas de connexion à ton compte pour l'instant.");m("Un instant…");
+   try{let r=await sb.auth.signInWithPassword({email:window.DV_USER,password:a});if(r.error)return m("Mot de passe actuel incorrect.");r=await sb.auth.updateUser({password:n});if(r.error)throw r.error;$("dvcA").value=$("dvcN").value="";m("Mot de passe changé.")}catch(err){m("Impossible de changer le mot de passe : "+(err.message||"erreur"))}};
+  $("dvcDel").onclick=async()=>{const m=t=>$("dvcM2").textContent=t;if($("dvcS").value.trim().toUpperCase()!=="SUPPRIMER")return m("Écris SUPPRIMER dans la case pour confirmer.");const sb=window.DV_sb;if(!sb)return m("Pas de connexion à ton compte pour l'instant.");m("Suppression…");
+   try{const{error}=await sb.rpc("supprimer_mon_compte");if(error)throw error;try{localStorage.removeItem(window.DV_KEY)}catch(e){}await sb.auth.signOut().catch(()=>{});try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token$/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.replace("connexion.html#supprime")}
+   catch(err){m(/supprimer_mon_compte|function/i.test(err.message||"")?"La suppression n'est pas encore activée sur le serveur.":"Suppression impossible : "+(err.message||"erreur"))}}}
 })();

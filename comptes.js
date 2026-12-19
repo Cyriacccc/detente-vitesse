@@ -12,11 +12,22 @@
  function fusion(L,R){const o={...R,...L};o.h=parId(L.h,R.h);o.t=parId(L.t,R.t);
   if(R.profil&&(!L.profil||(L.profil.maj||0)<(R.profil.maj||0)))o.profil=R.profil;
   {const m={};[...(Array.isArray(R.ia)?R.ia:[]),...(Array.isArray(L.ia)?L.ia:[])].forEach(x=>{if(x&&x.id&&(!m[x.id]||(m[x.id].maj||0)<(x.maj||0)))m[x.id]=x});if(R.ia||L.ia)o.ia=Object.values(m)}
-  ["sem","vue"].forEach(k=>{if(R[k]||L[k])o[k]={...(R[k]||{}),...(L[k]||{})}});if(!L.actif&&R.actif)o.actif=R.actif;return o}
+  ["sem","vue"].forEach(k=>{if(R[k]||L[k])o[k]={...(R[k]||{}),...(L[k]||{})}});
+  if(R.nut||L.nut){const a=R.nut||{},b=L.nut||{},n=(b.maj||0)>=(a.maj||0)?{...a,...b}:{...b,...a};n.j={...(a.j||{}),...(b.j||{})};n.pds={...(a.pds||{}),...(b.pds||{})};o.nut=n}if(!L.actif&&R.actif)o.actif=R.actif;return o}
  const msg=t=>{const e=document.getElementById("dvSync");if(e)e.textContent=t};
  async function envoyer(S){if(!sb||!pret)return;const j=JSON.stringify(S);if(j===dernierEnvoi)return;
   const{error}=await sb.from("donnees").upsert({user_id:uid,data:JSON.parse(j),maj:new Date().toISOString()});
   if(error){msg("Sauvegarde en ligne impossible pour l'instant. Tes séances restent sur cet appareil.");return}dernierEnvoi=j;msg("Séances sauvegardées dans ton compte.")}
+ /* Groupes d'amis : chacun partage son pseudo et le résumé de ses séances avec les membres de ses groupes */
+ let gMin=0,gDer="";const gSb=()=>{if(!sb)throw new Error("hors ligne");return sb};
+ window.DV_G={uid,
+  async liste(){const s=gSb(),g=await s.from("groupes").select("id,nom,code,cree_le").order("cree_le");if(g.error)throw g.error;let m=[];
+   if(g.data.length){const r=await s.from("membres").select("groupe_id,user_id,pseudo,stats,maj").in("groupe_id",g.data.map(x=>x.id));if(r.error)throw r.error;m=r.data}return{groupes:g.data,membres:m,moi:uid}},
+  async creer(nom,pseudo){const r=await gSb().rpc("creer_groupe",{p_nom:nom,p_pseudo:pseudo});if(r.error)throw r.error;return r.data},
+  async rejoindre(code,pseudo){const r=await gSb().rpc("rejoindre_groupe",{p_code:code,p_pseudo:pseudo});if(r.error)throw r.error;return r.data},
+  async quitter(id){const r=await gSb().from("membres").delete().eq("groupe_id",id).eq("user_id",uid);if(r.error)throw r.error},
+  publier(st,vite){clearTimeout(gMin);const go=async()=>{if(!sb||!pret)return;const j=JSON.stringify(st);if(j===gDer)return;const r=await sb.from("membres").update({stats:st,maj:new Date().toISOString()}).eq("user_id",uid);if(!r.error)gDer=j};
+   if(vite){gDer="";go()}else gMin=setTimeout(go,3000)}};
  window.DV_push=S=>{attente=S;clearTimeout(minuteur);minuteur=setTimeout(()=>{envoyer(attente)},1500)};
  addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&attente){clearTimeout(minuteur);envoyer(attente)}});
  window.DV_deconnexion=async()=>{try{if(attente)await envoyer(attente);await sb?.auth.signOut()}catch(e){}try{localStorage.removeItem(tk)}catch(e){}location.replace("connexion.html")};

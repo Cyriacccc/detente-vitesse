@@ -44,3 +44,77 @@ begin
 end $$;
 revoke all on function public.compter_ia() from public, anon;
 grant execute on function public.compter_ia() to authenticated;
+
+-- ===== Groupes d'amis =====
+create table if not exists public.groupes (
+  id uuid primary key default gen_random_uuid(),
+  nom text not null check (char_length(nom) between 1 and 40),
+  code text not null unique,
+  cree_par uuid not null references auth.users(id) on delete cascade,
+  cree_le timestamptz not null default now()
+);
+create table if not exists public.membres (
+  groupe_id uuid not null references public.groupes(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  pseudo text not null check (char_length(pseudo) between 1 and 24),
+  stats jsonb not null default '{}'::jsonb,
+  maj timestamptz not null default now(),
+  primary key (groupe_id, user_id)
+);
+alter table public.groupes enable row level security;
+alter table public.membres enable row level security;
+
+create or replace function public.mes_groupes() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select groupe_id from public.membres where user_id = auth.uid()
+$$;
+
+drop policy if exists "voir mes groupes" on public.groupes;
+create policy "voir mes groupes" on public.groupes for select to authenticated using (id in (select public.mes_groupes()));
+drop policy if exists "voir les membres" on public.membres;
+create policy "voir les membres" on public.membres for select to authenticated using (groupe_id in (select public.mes_groupes()));
+drop policy if exists "maj ma ligne" on public.membres;
+create policy "maj ma ligne" on public.membres for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "quitter" on public.membres;
+create policy "quitter" on public.membres for delete to authenticated using (user_id = auth.uid());
+
+create or replace function public.creer_groupe(p_nom text, p_pseudo text) returns json
+language plpgsql security definer set search_path = public as $$
+declare g uuid; c text;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if (select count(*) from membres where user_id = auth.uid()) >= 10 then raise exception 'trop de groupes'; end if;
+  loop
+    c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+    exit when not exists (select 1 from groupes where code = c);
+  end loop;
+  insert into groupes (nom, code, cree_par) values (left(trim(p_nom), 40), c, auth.uid()) returning id into g;
+  insert into membres (groupe_id, user_id, pseudo) values (g, auth.uid(), left(trim(p_pseudo), 24));
+  return json_build_object('id', g, 'code', c);
+end $$;
+
+create or replace function public.rejoindre_groupe(p_code text, p_pseudo text) returns json
+language plpgsql security definer set search_path = public as $$
+declare g uuid;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  select id into g from groupes where code = upper(trim(p_code));
+  if g is null then raise exception 'code inconnu'; end if;
+  if exists (select 1 from membres where groupe_id = g and user_id = auth.uid()) then
+    update membres set pseudo = left(trim(p_pseudo), 24) where groupe_id = g and user_id = auth.uid();
+    return json_build_object('id', g);
+  end if;
+  if (select count(*) from membres where user_id = auth.uid()) >= 10 then raise exception 'trop de groupes'; end if;
+  if (select count(*) from membres where groupe_id = g) >= 30 then raise exception 'groupe complet'; end if;
+  insert into membres (groupe_id, user_id, pseudo) values (g, auth.uid(), left(trim(p_pseudo), 24));
+  return json_build_object('id', g);
+end $$;
+
+revoke all on function public.creer_groupe(text, text) from public, anon;
+revoke all on function public.rejoindre_groupe(text, text) from public, anon;
+grant execute on function public.creer_groupe(text, text) to authenticated;
+grant execute on function public.rejoindre_groupe(text, text) to authenticated;
+revoke all on public.membres, public.groupes from anon, authenticated;
+grant select, delete on public.membres to authenticated;
+grant update (pseudo, stats, maj) on public.membres to authenticated;
+grant select on public.groupes to authenticated;

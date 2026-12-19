@@ -214,6 +214,19 @@ textarea.champ:focus{outline:3px solid var(--blue);outline-offset:1px;border-col
 .iaplan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}.iaplan div{background:var(--bg);border-radius:14px;padding:10px;text-align:center}.iaplan b{display:block;font:800 28px/1 "Barlow Condensed",sans-serif;color:var(--link)}.iaplan span{font-size:13px;color:var(--mute)}
 .iaS{background:var(--bg);border-radius:16px;padding:4px 12px 8px;margin:10px 0}.iaS summary{display:flex;align-items:center;gap:12px;min-height:58px;cursor:pointer;list-style:none}.iaS summary::-webkit-details-marker{display:none}.iaS summary::after{content:"+";margin-left:auto;font-size:24px;font-weight:700;color:var(--link)}.iaS[open] summary::after{content:"–"}
 .iaS summary .n{flex:none;width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#5b4bff,#ff5a3c);color:#fff;display:grid;place-items:center;font-weight:800}.iaS .tx b{display:block}.iaS .tx small{display:block;color:var(--mute);font-size:14px}.iaS .iax button{background:var(--soft)}
+.iaoutils{display:flex;gap:8px;margin:10px 0 8px;flex-wrap:wrap}
+.iamic{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+.iamic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.iamic.on{background:var(--red);border-color:var(--red);color:#fff;animation:ecoute 1.2s ease-in-out infinite}@keyframes ecoute{50%{box-shadow:0 0 0 8px #ff5a3c33}}
+.iapv{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}.vg{position:relative;width:76px;height:76px;border-radius:12px;overflow:hidden;background:var(--soft)}.vg img{width:100%;height:100%;object-fit:cover}
+.vg span{position:absolute;left:4px;bottom:4px;font-size:11px;font-weight:700;background:#000a;color:#fff;border-radius:6px;padding:1px 5px}.vg button{position:absolute;top:3px;right:3px;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;background:#000b;color:#fff;font-size:12px}
+.iajour{position:relative;overflow:hidden;margin-top:18px;padding:20px;border-radius:22px;color:#fff;background:linear-gradient(140deg,#2a1fb0,#5b4bff 50%,#9b4dff);box-shadow:0 14px 32px -16px #5b4bffcc}
+.iajour .sur{background:#ffffff26;color:#fff;display:inline-block;padding:5px 12px;border-radius:99px;font-weight:700;font-size:13px;letter-spacing:.4px;text-transform:uppercase;margin:0 0 10px}.iajour h2{font-size:32px;position:relative}.iajour .m{margin:6px 0 0;opacity:.92;position:relative}
+.iajour .jaugeM{background:#ffffff33;margin:12px 0 2px;height:10px}.iajour .jaugeM i{background:linear-gradient(90deg,#ffd23d,#ff8a3d)}
+.semIA{display:flex;gap:6px;overflow-x:auto;margin:14px 0 14px;padding-bottom:2px}.semIA span{flex:1 0 92px;background:#ffffff1f;border-radius:14px;padding:8px;font-size:13px;line-height:1.25;font-weight:600}.semIA i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ffffff2e;font-style:normal;font-weight:800;font-size:12px;margin-bottom:6px}
+.semIA .ok i{background:#3ddc84;color:#0b3d22}.semIA .ici{background:#fff;color:#2a1fb0}.semIA .ici i{background:linear-gradient(135deg,#ff5a3c,#ff8a3d);color:#fff}
+.voirP{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:#fff;font-weight:700;text-decoration:none;position:relative}
+.iaenc{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:light-dark(#e6f7ee,#123a26);color:light-dark(#0f7a3d,#7ee2a8);font-weight:700}.ia-badge.enc{background:light-dark(#e6f7ee,#123a26);color:light-dark(#0f7a3d,#7ee2a8);vertical-align:2px;margin:0 0 0 6px}
 .iaL{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}.iaL>div{flex:1;min-width:0}.iaL b,.iaL small{display:block}.iaL small{color:var(--mute);font-size:14px}
 .iaL button{border:0;background:var(--soft);color:var(--ink);border-radius:10px;padding:0 12px;min-height:40px;font-weight:600;font-size:14px}
 .iacard{display:flex;align-items:center;gap:16px;margin:18px 0 6px;padding:18px;border-radius:20px;color:#fff;text-decoration:none;background:linear-gradient(135deg,#4a3af0,#8f4dff 60%,#ff5a3c);box-shadow:0 10px 30px -12px #5b4bffaa;position:relative;overflow:hidden}
@@ -935,7 +948,7 @@ const noteSync=()=>{const e=$("sync");if(e)e.textContent=etat==="ok"?"Séances s
 (async()=>{try{const db=await window.claude?.use?.("db");if(!db)return;col=db.collection("seances");
  col.onSnapshot(sn=>{const la={};let ch=false,profilVu=0;sn.docs.forEach(d=>{const r=d.data();if(d.id==="profil"){profilVu=r?.maj||0;if(r?.q&&(S.profil?.maj||0)<profilVu){S.profil={...r.q,maj:r.maj};ch=true}return}if(r?.genre&&r.date){la[d.id]=r.maj||0;if(!S.t[d.id]||(S.t[d.id].maj||0)<(r.maj||0)){S.t[d.id]={...r,id:d.id};ch=true}return}if(!r||typeof r.debut!=="number"||!SE[r.s])return;la[d.id]=r.maj||0;if(!S.h[d.id]||(S.h[d.id].maj||0)<(r.maj||0)){S.h[d.id]={...r,id:d.id,dur:+r.dur||0,w:+r.w||1};ch=true}});
   if(!sn.metadata?.fromCache){etat="ok";if(S.profil&&S.profil.maj>profilVu)envoyerProfil();[...Object.values(S.h),...Object.values(S.t)].forEach(r=>{if(!(r.id in la)||la[r.id]<(r.maj||0))envoyer(r)})}
-  if(ch){save();if(location.hash==="#suivi")suivi();else if(!$("vue-programmes").hidden)$("auj").innerHTML=carteJour();else if(location.hash==="#combo")pageCombo()}noteSync()},()=>{etat="err";noteSync()})}catch(e){etat="err"}})();
+  if(ch){save();if(location.hash==="#suivi")suivi();else if(!$("vue-programmes").hidden)$("auj").innerHTML=accueilJour();else if(location.hash==="#combo")pageCombo()}noteSync()},()=>{etat="err";noteSync()})}catch(e){etat="err"}})();
 
 /* Boîte de dialogue */
 const dlg=(t,h)=>{$("dlg-t").textContent=t;$("dlg-c").innerHTML=h;if(!$("dlg").open)$("dlg").showModal()},ferme=()=>$("dlg").close();window.DV_dlg=dlg;
@@ -1312,7 +1325,7 @@ function suivi(){const H=hist(),V=S.vue,l0=+lundi(Date.now());
  const cs=cases(V.per),val=h=>V.m==="n"?1:h.dur/60,som=a=>Math.round(a.reduce((t,h)=>t+val(h),0)),dans=(b,p)=>H.filter(h=>h.debut>=b.a&&h.debut<b.b&&(!p||SE[h.s].p.id===p));
  const seg=(k,o)=>`<div class="seg">${o.map(([v,t])=>`<button data-v="${k}" data-o="${v}" aria-pressed="${V[k]===v}">${t}</button>`).join("")}</div>`;
  const M=[...P,PIA].map(p=>({p,v:cs.map(b=>som(dans(b,p.id)))})).map(r=>({...r,t:r.v.reduce((a,b)=>a+b,0)})),mx=Math.max(1,...M.flatMap(r=>r.v)),vus=M.filter(r=>r.t).sort((a,b)=>b.t-a.t),non=M.filter(r=>!r.t);
- $("suivi").innerHTML=`${bilanS(H,sem,mois,serie)}
+ $("suivi").innerHTML=`${bilanS(H,sem,mois,serie)}${carteIAJour()}
  ${blocProgM(H)}${blocMuscles(H)}${blocCombo()}${blocTests()}${blocProgres()}
  ${H.length?`<h2 style="margin:28px 0 12px">Tes séances dans le temps</h2>${seg("per",[["8s","8 semaines"],["6m","6 mois"],["12m","12 mois"]])}${seg("m",[["n","Séances"],["t","Minutes"]])}
  <select class="champ" id="fp" aria-label="Programme affiché" style="margin-bottom:22px"><option value="">Tous les programmes</option>${[...P,...(S.ia.length?[PIA]:[])].map(p=>`<option value="${p.id}"${V.prog===p.id?" selected":""}>${p.t}</option>`).join("")}</select>
@@ -1373,6 +1386,7 @@ Règles :
 - "echauffement" de chaque séance : "jambes", "haut" ou "doux" (doux en cas de blessure ou de mobilité).
 - "alerte" vaut "" s'il n'y a ni blessure ni douleur.
 - Français, tutoiement, phrases courtes et concrètes. "titre" du programme et des séances : 2 à 6 mots. "resume" : 2 phrases au plus. "objectif" : une phrase. "pourquoi" : une phrase courte par exercice. "conseils" : 2 à 4 conseils.
+- Si des photos ou des images tirées d'une vidéo sont jointes (posture, mouvement, zone douloureuse, matériel disponible, terrain), sers-t'en pour adapter le programme (matériel visible, technique à corriger, zone à protéger) et dis en une phrase dans "resume" ce que tu en as retenu. Ne pose aucun diagnostic à partir des images.
 - Si la demande n'a rien à voir avec l'entraînement, fais un programme général léger et dis-le dans "resume".`;
 const contexteIA=()=>{const q=S.profil,H=hist().slice(0,8);
  const prof=q?`Profil : ${(SPORT[q.sport]||SPORT.autre)[0]}, ${q.taille} cm, ${q.poids} kg, ${q.jours} séances par semaine, matériel niveau ${+q.mat||0} (0 = aucun, 1 = haltères, kettlebell ou élastiques, 2 = salle de sport).`:"Profil : non renseigné. Prends le matériel niveau 1 (haltères, kettlebell ou élastiques).";
@@ -1386,46 +1400,83 @@ function valideIA(o,dem){const S0=o&&Array.isArray(o.seances)?o.seances:o&&Array
  if(!seances.length)throw{code:"format"};
  return{id,t:String(o.titre||"Programme sur mesure").slice(0,80),resume:String(o.resume||"").slice(0,500),alerte:String(o.alerte||"").slice(0,400),sem:Math.min(12,Math.max(1,Math.round(+o.semaines)||4)),prog:String(o.progression||"").slice(0,400),seances,
   eviter:(Array.isArray(o.a_eviter)?o.a_eviter:[]).map(String).filter(k=>CLES.has(k)).slice(0,20),conseils:(Array.isArray(o.conseils)?o.conseils:[]).map(String).slice(0,5),demande:dem.slice(0,600),date:t,maj:t}}
-async function appelIA(dem,signal){const ctx=contexteIA();
+async function appelIA(dem,signal,imgs=[]){const ctx=contexteIA();
  if(window.DV_COMPTES){const s=window.DV_sb?(await window.DV_sb.auth.getSession()).data.session:null;if(!s)throw{code:"session"};
-  const r=await fetch("api/coach",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+s.access_token},body:JSON.stringify({demande:dem,contexte:ctx}),signal});let j=null;try{j=await r.json()}catch(e){}
+  const r=await fetch("api/coach",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+s.access_token},body:JSON.stringify({demande:dem,contexte:ctx,images:await Promise.all(imgs.map(b64))}),signal});let j=null;try{j=await r.json()}catch(e){}
   if(!r.ok)throw{code:j?.erreur||(r.status===404?"absent":"serveur")};return j}
  const sm=window.claude?.use?await window.claude.use("sample"):null;if(!sm)throw{code:"indispo"};
- return sm.json(`${IA_CONSIGNES}\n\n${IA_FORMAT}\n\n${ctx}\n\nDemande de l'utilisateur :\n${dem}`,{signal,cache:false})}
+ const lim=imgs.length?await sm.limits().catch(()=>null):null,mx=lim?.images?.maxCount||0,im=imgs.slice(0,mx);
+ return sm.json(`${IA_CONSIGNES}\n\n${IA_FORMAT}\n\n${ctx}${im.length?`\n\n${pl(im.length,"image jointe")} par l'utilisateur (photos ou images tirées d'une vidéo).`:""}\n\nDemande de l'utilisateur :\n${dem}`,{signal,cache:false,...(im.length?{images:im}:{})})}
+const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok({type:b.type||"image/jpeg",data:String(r.result).split(",")[1]});r.onerror=ko;r.readAsDataURL(b)});
+/* Dictée vocale et photos/vidéos */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let reco=null,iaMed=[];
+const majMic=()=>{const b=$("iaMic");if(b){b.classList.toggle("on",!!reco);b.querySelector("span").textContent=reco?"Arrêter la dictée":"Dicter"}};
+function micIA(){if(reco){reco.stop();return}const q=$("iaQ"),base=q.value.trim()?q.value.trim()+" ":"";let fin="";
+ try{reco=new SR()}catch(e){reco=null;return}reco.lang="fr-FR";reco.interimResults=true;reco.continuous=true;
+ reco.onresult=e=>{let tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+" ";else tmp+=t}q.value=(base+fin+tmp).slice(0,600)};
+ reco.onerror=e=>{$("iaEtat").innerHTML=`<p class="alerte" style="margin-top:14px">${e.error==="not-allowed"||e.error==="service-not-allowed"?"Le micro est bloqué : autorise-le pour ce site dans ton navigateur, puis réessaie.":e.error==="no-speech"?"Je n'ai rien entendu. Appuie sur Dicter et parle près du téléphone.":"La dictée n'a pas marché. Tu peux écrire ta demande à la place."}</p>`};
+ reco.onend=()=>{reco=null;majMic()};try{reco.start();$("iaEtat").innerHTML="";majMic()}catch(e){reco=null;majMic()}}
+const reduire=(src,w,h)=>{const k=Math.min(1,1280/Math.max(w,h,1)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext("2d").drawImage(src,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/jpeg",.8))};
+async function imgFichier(f){const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();return[await reduire(im,im.naturalWidth,im.naturalHeight)]}finally{URL.revokeObjectURL(u)}}
+async function imgVideo(f){const u=URL.createObjectURL(f),v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=u;
+ try{await new Promise((ok,ko)=>{v.onloadedmetadata=ok;v.onerror=ko;setTimeout(ko,15000)});const d=isFinite(v.duration)&&v.duration>0?v.duration:1,o=[];
+  for(const p of[.12,.37,.62,.88]){await new Promise((ok,ko)=>{v.onseeked=ok;setTimeout(ok,4000);v.currentTime=Math.min(Math.max(0,d-.05),d*p)});if(v.videoWidth)o.push(await reduire(v,v.videoWidth,v.videoHeight))}return o}finally{URL.revokeObjectURL(u)}}
+const nbImg=()=>iaMed.reduce((t,m)=>t+m.b.length,0),MAXIMG=8;
+function vignettes(){const e=$("iaPv");if(!e)return;e.innerHTML=iaMed.map((m,i)=>`<div class="vg"><img src="${m.u}" alt="">${m.v?'<span>Vidéo</span>':""}<button data-ia-rm="${i}" aria-label="Retirer">✕</button></div>`).join("");$("iaMedN").textContent=iaMed.length?`${pl(nbImg(),"image")} sur ${MAXIMG} (une vidéo compte pour 4)`:""}
+async function ajoutMedias(fs){const et=$("iaEtat");for(const f of fs){const v=f.type.startsWith("video/");if(!v&&!f.type.startsWith("image/"))continue;if(nbImg()+(v?4:1)>MAXIMG){et.innerHTML=`<p class="alerte" style="margin-top:14px">Maximum ${MAXIMG} images : retire une photo ou une vidéo pour en ajouter.</p>`;break}
+ et.innerHTML=`<div class="pense"><i></i><i></i><i></i><span>${v?"Je prépare ta vidéo…":"Je prépare ta photo…"}</span></div>`;
+ try{const b=v?await imgVideo(f):await imgFichier(f);if(!b.length)throw 0;iaMed.push({b,u:URL.createObjectURL(b[0]),v});et.innerHTML=""}catch(e){et.innerHTML=`<p class="alerte" style="margin-top:14px">Impossible de lire ${v?"cette vidéo":"cette photo"}. Essaie un autre fichier.</p>`}}vignettes()}
 const IA_ERR={indispo:"DupFit IA fonctionne dans la version Claude de l'appli ou dans la version en ligne avec comptes.",absent:"Le service DupFit IA n'est pas encore installé sur ce site.",cle:"DupFit IA n'est pas encore activée sur le serveur : la clé Anthropic n'est pas configurée.",cle_invalide:"La clé Anthropic enregistrée sur Vercel est mal recopiée. Remplace-la par une clé copiée avec le bouton « Copier la clé ».",session:"Ta session a expiré. Reconnecte-toi puis réessaie.",auth:"Ta session a expiré. Reconnecte-toi puis réessaie.",not_granted:"Tu n'as pas autorisé l'appli à utiliser Claude. Recharge la page pour réessayer.",sampling_disabled:"Claude n'est pas disponible pour ce compte.",rate_limited:"Trop de demandes pour l'instant. Réessaie dans quelques minutes.",limite:"Tu as atteint la limite de demandes pour aujourd'hui. Réessaie demain.",refused:"DupFit IA ne peut pas répondre à cette demande. Reformule-la en parlant de ton entraînement.",refus:"DupFit IA ne peut pas répondre à cette demande. Reformule-la en parlant de ton entraînement.",format:"La réponse n'était pas exploitable. Réessaie, ou précise un peu ta demande.",invalid_json:"La réponse n'était pas exploitable. Réessaie, ou précise un peu ta demande.",trop:"Ta demande est trop longue. Résume-la en quelques phrases."};
 const IA_EX=[["Douleur au genou","J'ai mal au genou quand je saute ou que je descends en squat. Je veux continuer à m'entraîner sans aggraver."],["Cheville en reprise","Je reprends après une entorse de la cheville il y a 4 semaines. Je marche sans douleur mais je n'ose pas encore sauter fort."],["Sauter plus haut vite","Je veux améliorer ma détente verticale le plus rapidement possible."],["20 min sans matériel","J'ai seulement 20 minutes et aucun matériel."],["Mal au bas du dos","J'ai une gêne dans le bas du dos depuis quelques jours."],["Match demain","J'ai un match demain, je veux une séance qui m'active sans me fatiguer."]];
 let iaCtl=null,iaVue="";
+/* Programme principal DupFit IA */
+const iaActif=()=>{const id=S.iaActif?.id;return id&&S.ia.find(x=>x.id===id&&!x.del)||null};
+function etatIA(a){const L=seancesIA(a),ids=new Set(L.map(q=>q.id)),d0=S.iaActif.debut||Date.now(),n=a.sem||4,H=hist().filter(h=>ids.has(h.s)&&h.debut>=+lundi(d0)),l0=+lundi(Date.now()),fs=new Set(H.filter(h=>h.debut>=l0).map(h=>h.s)),ec=Math.floor((l0-+lundi(d0))/(7*864e5));
+ return{L,fs,w:Math.min(n,ec+1),fait:H.length,tot:L.length*n,fini:ec>=n,suiv:L.find(q=>!fs.has(q.id))}}
+function carteIAJour(){const a=iaActif();if(!a)return"";const e=etatIA(a),pc=Math.min(100,Math.round(e.fait/Math.max(1,e.tot)*100));
+ return`<section class="iajour"><div class="orbe a" aria-hidden="true"></div><p class="sur">Ton programme en cours</p><h2>${escH(a.t)}</h2><p class="m">Semaine ${e.w} sur ${a.sem||4} · ${e.fs.size}/${e.L.length} séances faites cette semaine</p>
+ <div class="jaugeM"><i style="width:${pc}%"></i></div><p class="m" style="font-size:13px">${pc} % du programme (${e.fait}/${e.tot} séances)</p>
+ <div class="semIA">${e.L.map(q=>`<span class="${e.fs.has(q.id)?"ok":e.suiv===q?"ici":""}"><i>${e.fs.has(q.id)?"✓":q.jour?escH(q.jour.slice(0,3)):"·"}</i>${escH(q.t)}</span>`).join("")}</div>
+ ${e.fini?'<p class="m"><b>Programme terminé, bravo !</b> Demande un nouveau programme au coach IA.</p>':e.suiv?`<button class="btn" data-go="${e.suiv.id}">${S.actif?.s===e.suiv.id?"Reprendre":"Séance du jour"} : ${escH(e.suiv.t)}</button>`:'<p class="m"><b>Toutes tes séances de la semaine sont faites.</b> Récupère bien, la suite lundi.</p>'}
+ <a class="voirP" href="#coach" data-ia-ouvre="${a.id}">Voir tout le programme ›</a></section>`}
+const accueilJour=()=>iaActif()?carteIAJour():carteJour();
+document.addEventListener("click",e=>{const l=e.target.closest("a[data-ia-ouvre]");if(!l)return;iaVue=l.dataset.iaOuvre;const r=$("iaRes");if(r)r.innerHTML=""},true);
 function carteIA(a,neuf){const ev=(a.eviter||[]).map(k=>EX[k]?.n).filter(Boolean),L=seancesIA(a),prog=!!a.seances;
  const bloc1=(q,n)=>`<details class="iaS"${n===0?" open":""}><summary><span class="n">${n+1}</span><span class="tx"><b>${escH(q.t)}</b><small>${q.jour?escH(q.jour)+" · ":""}${pl(q.x.length,"exercice")}</small></span></summary>${q.obj?`<p style="margin:8px 0 4px">${escH(q.obj)}</p>`:""}
   <ol class="iax">${q.x.map((e,i)=>EX[e.k]?`<li><button data-mouv="${q.id}-${i}"><span class="n">${i+1}</span><span class="tx"><b>${escH(EX[e.k].n)}</b>${e.pq?`<small>${escH(e.pq)}</small>`:""}</span><span class="dose">${e.s} × ${e.r}<small style="display:inline;font:600 13px system-ui">${escH(EX[e.k].u)}</small></span></button></li>`:"").join("")}</ol>
   <button class="btn" data-go="${q.id}" style="margin:6px 0 4px">${S.actif&&S.actif.s===q.id?"Reprendre la séance":"Démarrer cette séance"}</button></details>`;
- return`<section class="iac" id="iac-${a.id}"><p class="sur">${prog?(neuf?"Ton programme sur mesure":"Programme DupFit IA"):"Séance DupFit IA"}</p><h2>${escH(a.t)}</h2>${a.resume?`<p>${escH(a.resume)}</p>`:""}${a.alerte?`<p class="alerte" style="margin-top:12px">${escH(a.alerte)}</p>`:""}
+ return`<section class="iac" id="iac-${a.id}"><p class="sur">${prog?(neuf?"Ton programme sur mesure":"Programme DupFit IA"):"Séance DupFit IA"}</p><h2>${escH(a.t)}</h2>${prog?(S.iaActif?.id===a.id?`<p class="iaenc">✓ C'est ton programme principal. Il s'affiche en haut de l'accueil.</p><button class="lienb" data-ia-stop="1">Ne plus le suivre</button>`:`<button class="btn bleu" data-ia-main="${a.id}" style="margin-top:14px">Suivre ce programme</button><p class="mute" style="font-size:13px;margin:6px 0 0">Il devient ton programme principal, avec ta séance du jour dès l'accueil.</p>`):""}${a.resume?`<p>${escH(a.resume)}</p>`:""}${a.alerte?`<p class="alerte" style="margin-top:12px">${escH(a.alerte)}</p>`:""}
  ${prog?`<div class="iaplan"><div><b>${a.sem}</b><span>semaines</span></div><div><b>${L.length}</b><span>séances / sem.</span></div><div><b>${L.reduce((t,q)=>t+q.x.length,0)}</b><span>exercices</span></div></div>`:""}
  ${a.prog?`<p style="margin:12px 0 0"><b>Progression :</b> ${escH(a.prog)}</p>`:""}
  <h3>${prog?"Tes séances de la semaine":"Ta séance"}</h3>${L.map(bloc1).join("")}
  <p class="mute" style="font-size:14px;margin:8px 0 0">Touche un exercice pour voir le mouvement en 3D.</p>
  ${a.conseils?.length?`<h3>Conseils du coach</h3><ul>${a.conseils.map(c=>`<li>${escH(c)}</li>`).join("")}</ul>`:""}${ev.length?`<h3>À éviter pour l'instant</h3><p style="margin:4px 0 0">${escH(liste(ev.map(n=>n.toLowerCase())))}.</p>`:""}</section>`}
 function listeIA(){const l=S.ia.filter(a=>!a.del).sort((a,b)=>b.date-a.date);const e=$("iaListe");if(!e)return;
- e.innerHTML=l.length?l.map(a=>`<div class="iaL"><div><b>${escH(a.t)}</b><small>${new Date(a.date).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} · ${a.seances?pl(a.seances.length,"séance")+" · "+a.sem+" sem.":pl(seancesIA(a).reduce((t,q)=>t+q.x.length,0),"exercice")}${a.demande?" · « "+escH(a.demande.slice(0,60))+(a.demande.length>60?"…":"")+" »":""}</small></div><button data-ia-voir="${a.id}">Voir</button><button data-ia-sup="${a.id}" aria-label="Supprimer ${escH(a.t)}">✕</button></div>`).join(""):'<p class="mute">Tes programmes DupFit IA apparaîtront ici. Tu pourras refaire leurs séances quand tu veux.</p>'}
+ e.innerHTML=l.length?l.map(a=>`<div class="iaL"><div><b>${escH(a.t)}${S.iaActif?.id===a.id?' <span class="ia-badge enc">EN COURS</span>':""}</b><small>${new Date(a.date).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} · ${a.seances?pl(a.seances.length,"séance")+" · "+a.sem+" sem.":pl(seancesIA(a).reduce((t,q)=>t+q.x.length,0),"exercice")}${a.demande?" · « "+escH(a.demande.slice(0,60))+(a.demande.length>60?"…":"")+" »":""}</small></div><button data-ia-voir="${a.id}">Voir</button><button data-ia-sup="${a.id}" aria-label="Supprimer ${escH(a.t)}">✕</button></div>`).join(""):'<p class="mute">Tes programmes DupFit IA apparaîtront ici. Tu pourras refaire leurs séances quand tu veux.</p>'}
 function coach(){const e=$("coach");if(!e.dataset.ok){e.dataset.ok=1;
  e.innerHTML=`<label class="lbl" for="iaQ">Explique ta situation</label><textarea id="iaQ" class="champ" maxlength="600" placeholder="Ex. : douleur au genou droit quand je saute, mais je veux garder du travail de détente. Ou : je veux sauter plus haut en 6 semaines."></textarea>
+ <div class="iaoutils">${SR?'<button class="iamic" id="iaMic" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Dicter</span></button>':""}<label class="iamic" for="iaF"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2.5h5L16 6"/></svg><span>Photos ou vidéo</span></label><input type="file" id="iaF" accept="image/*,video/*" multiple hidden></div>
+ <div id="iaPv" class="iapv"></div><p id="iaMedN" class="mute" style="font-size:13px;margin:0"></p>
+ <p class="mute" style="font-size:13px;margin:6px 0 0">Photo de ta posture, de la zone qui gêne, de ton matériel, ou vidéo d'un saut : l'IA s'en sert pour choisir les exercices. Les images partent seulement au moment de créer le programme et ne sont pas gardées.</p>
  <div class="iachips" aria-label="Exemples">${IA_EX.map(([t],i)=>`<button data-ia-ex="${i}">${t}</button>`).join("")}</div>
  <button class="btn" id="iaGo">Créer mon programme</button><button class="btn alt" id="iaStop" hidden>Arrêter</button>
  <div id="iaEtat" aria-live="polite"></div><div id="iaRes"></div>
  <h2 style="margin-top:30px">Tes programmes DupFit IA</h2><div id="iaListe"></div>
  <p class="mute" style="font-size:14px;margin-top:20px">DupFit IA s'appuie sur ton profil, tes dernières séances et les exercices de l'appli. Elle ne remplace pas un avis médical : en cas de douleur qui persiste ou augmente, consulte un kiné ou un médecin.</p><div style="height:20px"></div>`}
  listeIA();const a=S.ia.find(x=>x.id===iaVue&&!x.del);if(a&&!$("iaRes").innerHTML)$("iaRes").innerHTML=carteIA(a)}
-async function lancerIA(){const q=$("iaQ"),dem=q.value.trim(),et=$("iaEtat");if(dem.length<4){q.focus();et.innerHTML='<p class="alerte" style="margin-top:14px">Décris ta situation en une phrase ou deux.</p>';return}
+document.addEventListener("change",e=>{if(e.target.id==="iaF"){const fs=[...e.target.files];e.target.value="";ajoutMedias(fs)}});
+async function lancerIA(){if(reco)reco.stop();const q=$("iaQ"),dem=q.value.trim(),et=$("iaEtat");if(dem.length<4){q.focus();et.innerHTML='<p class="alerte" style="margin-top:14px">Décris ta situation en une phrase ou deux.</p>';return}
  iaCtl?.abort();iaCtl=new AbortController();const ctl=iaCtl;$("iaGo").disabled=true;$("iaStop").hidden=false;$("iaRes").innerHTML="";
  et.innerHTML='<div class="pense"><i></i><i></i><i></i><span>DupFit IA prépare ton programme… (souvent 1 à 2 minutes)</span></div>';
- try{const o=await appelIA(dem,ctl.signal),a=valideIA(o,dem);S.ia.push(a);regIA();save();iaVue=a.id;et.innerHTML="";$("iaRes").innerHTML=carteIA(a,1);listeIA();$("iaRes").scrollIntoView({behavior:"smooth",block:"start"})}
+ try{const o=await appelIA(dem,ctl.signal,iaMed.flatMap(m=>m.b)),a=valideIA(o,dem);if(iaMed.length)a.med=nbImg();S.ia.push(a);regIA();save();iaVue=a.id;et.innerHTML="";$("iaRes").innerHTML=carteIA(a,1);listeIA();$("iaRes").scrollIntoView({behavior:"smooth",block:"start"})}
  catch(e){if(ctl.signal.aborted||e?.code==="cancelled"||e?.name==="AbortError"){et.innerHTML="";return}et.innerHTML=`<p class="alerte" style="margin-top:14px">${IA_ERR[e?.code]||"DupFit IA ne répond pas pour l'instant. Réessaie dans un moment."}</p>`}
  finally{if(iaCtl===ctl){$("iaGo").disabled=false;$("iaStop").hidden=true;iaCtl=null}}}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset;
- if(b.id==="iaGo")return lancerIA();if(b.id==="iaStop"){iaCtl?.abort();return}
+ if(b.id==="iaGo")return lancerIA();if(b.id==="iaMic")return micIA();if(D.iaRm!==undefined){const m=iaMed.splice(+D.iaRm,1)[0];if(m)URL.revokeObjectURL(m.u);vignettes();return}if(b.id==="iaStop"){iaCtl?.abort();return}
  if(D.iaEx){$("iaQ").value=IA_EX[+D.iaEx][1];$("iaQ").focus();return}
  if(D.iaVoir){iaVue=D.iaVoir;const a=S.ia.find(x=>x.id===D.iaVoir);$("iaRes").innerHTML=carteIA(a);$("iaEtat").innerHTML="";$("iaRes").scrollIntoView({behavior:"smooth",block:"start"});return}
- if(D.iaSup){const a=S.ia.find(x=>x.id===D.iaSup);if(!a)return;a.del=true;a.maj=Date.now();save();if(iaVue===a.id){iaVue="";$("iaRes").innerHTML=""}listeIA();return}
+ if(D.iaMain||D.iaStop){if(D.iaMain)S.iaActif={id:D.iaMain,debut:Date.now()};else delete S.iaActif;save();const a=S.ia.find(x=>x.id===(D.iaMain||iaVue));if(a&&$("iaRes"))$("iaRes").innerHTML=carteIA(a);listeIA();if(location.hash==="#suivi")suivi();return}
+ if(D.iaSup){const a=S.ia.find(x=>x.id===D.iaSup);if(!a)return;a.del=true;if(S.iaActif?.id===a.id)delete S.iaActif;a.maj=Date.now();save();if(iaVue===a.id){iaVue="";$("iaRes").innerHTML=""}listeIA();return}
  if(D.pmx){S.vue.pmx=S.vue.pmx===D.pmx?"":D.pmx;save();const y=scrollY;suivi();scrollTo(0,y);return}});
 
 let trace=null,voir=20;addEventListener("resize",()=>trace&&trace());
@@ -1436,8 +1487,8 @@ function route(){let h=location.hash.slice(1)||"programmes";if(h==="videos"){h="
  if(v!=="seance"&&v!=="mouvements"&&!$("dlg").contains(boite))cacher3();
  const onglet=v==="detail"||v==="combo"?"programmes":v;document.querySelectorAll(".tabs a").forEach(a=>a.getAttribute("href")==="#"+onglet?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  document.querySelector(".tabs").hidden=v==="seance";$("bandeau").hidden=!S.actif||v==="seance";document.body.classList.toggle("encours",!!S.actif);
- if(p)detail(p);if(v==="videos")biblio();if(v==="mouvements"){galerie();biblio()}if(v==="suivi")suivi();if(v==="coach")coach();if(v==="combo"&&S.profil)pageCombo();if(v==="programmes"){$("auj").innerHTML=carteJour();deco($("decoH"),["z-detente","z-vitesse","z-puissance","z-appuis"])}if(v!=="programmes"&&v!=="detail"&&v!=="combo")deco(null);if(v==="seance"){seance();eveil()}
- {const r=$("reprendre");if(S.profil){r.href="#combo";delete r.dataset.q;r.textContent=S.profil.deb?"Ma séance du jour":"Voir mon programme"}else{r.href="#programmes";r.dataset.q="ouvrir";r.textContent="Trouver mon programme"}}
+ if(p)detail(p);if(v==="videos")biblio();if(v==="mouvements"){galerie();biblio()}if(v==="suivi")suivi();if(v==="coach")coach();if(v==="combo"&&S.profil)pageCombo();if(v==="programmes"){$("auj").innerHTML=accueilJour();deco($("decoH"),["z-detente","z-vitesse","z-puissance","z-appuis"])}if(v!=="programmes"&&v!=="detail"&&v!=="combo")deco(null);if(v==="seance"){seance();eveil()}
+ {const r=$("reprendre");if(iaActif()){r.href="#coach";r.dataset.iaOuvre=iaActif().id;delete r.dataset.q;r.textContent="Mon programme"}else if(S.profil){delete r.dataset.iaOuvre;r.href="#combo";delete r.dataset.q;r.textContent=S.profil.deb?"Ma séance du jour":"Voir mon programme"}else{delete r.dataset.iaOuvre;r.href="#programmes";r.dataset.q="ouvrir";r.textContent="Trouver mon programme"}}
  battre();scrollTo(0,0);const z=$("vue-"+v);z.classList.remove("entre");void z.offsetWidth;z.classList.add("entre")}
 
 document.addEventListener("click",e=>{const b=e.target.closest("button,g[data-i]");if(!b)return;const D=b.dataset;

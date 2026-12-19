@@ -39,7 +39,7 @@ async function sb(chemin, jeton, init = {}) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { erreur: "methode" });
-  const CLE = String(process.env.ANTHROPIC_API_KEY || "").replace(/\s+/g, "");
+  const CLE = String(process.env.CLE_API_ANTHROPIC || process.env.ANTHROPIC_API_KEY || "").replace(/\s+/g, "");
   if (!CLE) return json(res, 503, { erreur: "cle" });
   // Une clé recopiée à la main peut contenir un caractère non ASCII (tiret long, lettre accentuée…).
   if (/[^\x21-\x7e]/.test(CLE) || !CLE.startsWith("sk-ant-")) { console.error("DupFit IA : clé mal formée, longueur", CLE.length); return json(res, 503, { erreur: "cle_invalide" }); }

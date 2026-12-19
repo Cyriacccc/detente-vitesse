@@ -19,13 +19,13 @@
   const{error}=await sb.from("donnees").upsert({user_id:uid,data:JSON.parse(j),maj:new Date().toISOString()});
   if(error){msg("Sauvegarde en ligne impossible pour l'instant. Tes séances restent sur cet appareil.");return}dernierEnvoi=j;msg("Séances sauvegardées dans ton compte.")}
  /* Groupes d'amis : chacun partage son pseudo et le résumé de ses séances avec les membres de ses groupes */
- let gMin=0,gDer="";const gSb=()=>{if(!sb)throw new Error("hors ligne");return sb};
+ let gMin=0,gDer="";const gSb=async()=>{for(let i=0;i<50&&!sb;i++)await new Promise(r=>setTimeout(r,200));if(!sb)throw new Error("hors ligne");return sb};
  window.DV_G={uid,
-  async liste(){const s=gSb(),g=await s.from("groupes").select("id,nom,code,cree_le").order("cree_le");if(g.error)throw g.error;let m=[];
+  async liste(){const s=await gSb(),g=await s.from("groupes").select("id,nom,code,cree_le").order("cree_le");if(g.error)throw g.error;let m=[];
    if(g.data.length){const r=await s.from("membres").select("groupe_id,user_id,pseudo,stats,maj").in("groupe_id",g.data.map(x=>x.id));if(r.error)throw r.error;m=r.data}return{groupes:g.data,membres:m,moi:uid}},
-  async creer(nom,pseudo){const r=await gSb().rpc("creer_groupe",{p_nom:nom,p_pseudo:pseudo});if(r.error)throw r.error;return r.data},
-  async rejoindre(code,pseudo){const r=await gSb().rpc("rejoindre_groupe",{p_code:code,p_pseudo:pseudo});if(r.error)throw r.error;return r.data},
-  async quitter(id){const r=await gSb().from("membres").delete().eq("groupe_id",id).eq("user_id",uid);if(r.error)throw r.error},
+  async creer(nom,pseudo){const r=await (await gSb()).rpc("creer_groupe",{p_nom:nom,p_pseudo:pseudo});if(r.error)throw r.error;return r.data},
+  async rejoindre(code,pseudo){const r=await (await gSb()).rpc("rejoindre_groupe",{p_code:code,p_pseudo:pseudo});if(r.error)throw r.error;return r.data},
+  async quitter(id){const r=await (await gSb()).from("membres").delete().eq("groupe_id",id).eq("user_id",uid);if(r.error)throw r.error},
   publier(st,vite){clearTimeout(gMin);const go=async()=>{if(!sb||!pret)return;const j=JSON.stringify(st);if(j===gDer)return;const r=await sb.from("membres").update({stats:st,maj:new Date().toISOString()}).eq("user_id",uid);if(!r.error)gDer=j};
    if(vite){gDer="";go()}else gMin=setTimeout(go,3000)}};
  window.DV_push=S=>{attente=S;clearTimeout(minuteur);minuteur=setTimeout(()=>{envoyer(attente)},1500)};

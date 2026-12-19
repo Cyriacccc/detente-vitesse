@@ -23,3 +23,24 @@ begin
 end; $$;
 revoke all on function public.supprimer_mon_compte() from public, anon;
 grant execute on function public.supprimer_mon_compte() to authenticated;
+
+-- DupFit IA : compteur de demandes par personne et par jour (limite fixée sur Vercel, 20 par défaut)
+create table if not exists public.usage_ia (
+  user_id uuid not null references auth.users on delete cascade,
+  jour date not null default current_date,
+  n int not null default 0,
+  primary key (user_id, jour)
+);
+alter table public.usage_ia enable row level security;
+create or replace function public.compter_ia() returns int
+language plpgsql security definer set search_path = public as $$
+declare v int;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  insert into usage_ia (user_id, jour, n) values (auth.uid(), current_date, 1)
+  on conflict (user_id, jour) do update set n = usage_ia.n + 1
+  returning n into v;
+  return v;
+end $$;
+revoke all on function public.compter_ia() from public, anon;
+grant execute on function public.compter_ia() to authenticated;

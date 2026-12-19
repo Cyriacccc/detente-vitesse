@@ -1,0 +1,3 @@
+{
+  "functions": { "api/coach.js": { "maxDuration": 120 } }
+}

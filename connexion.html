@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Connexion · Détente et vitesse</title>
-<meta name="theme-color" content="#1d3fd1">
+<meta name="theme-color" content="#3d2fd6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#0f1640;--mute:#5a628a;--line:#cfd6f5;--soft:#eef1ff;--blue:#1d3fd1;--red:#d81f1a}
-@media (prefers-color-scheme:dark){:root{--bg:#0b0f26;--ink:#eef1ff;--mute:#a3abd6;--line:#2b3366;--soft:#151b3d;--blue:#6f8bff}}
+:root{color-scheme:light dark;--bg:#fbfaff;--ink:#16152e;--mute:#5f5d82;--line:#e3e1f4;--soft:#f0eefc;--blue:#5b4bff;--red:#ff5a3c}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0b1d;--ink:#f5f4ff;--mute:#aeacd0;--line:#2e2b52;--soft:#1c1a38;--blue:#a59cff}}
 *{box-sizing:border-box}body{margin:0;font:17px/1.5 Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
-header{background:var(--blue);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 22px 26px;text-align:center}
+header{background:linear-gradient(150deg,#2a1fb0,#5b4bff 45%,#9b4dff 75%,#ff5a7a);color:#fff;border-radius:0 0 28px 28px;padding:calc(28px + env(safe-area-inset-top)) 22px 26px;text-align:center}
 header img{width:76px;height:76px;border-radius:20px;box-shadow:0 6px 18px #0004}
 h1{font:800 38px/1 "Barlow Condensed",sans-serif;margin:14px 0 4px;letter-spacing:.3px}header p{margin:0;opacity:.9}
 main{width:100%;max-width:420px;margin:0 auto;padding:22px 20px 40px}
@@ -23,7 +23,7 @@ main{width:100%;max-width:420px;margin:0 auto;padding:22px 20px 40px}
 label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
 input[type=email],input[type=password]{width:100%;font:inherit;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:inherit;min-height:50px}
 input:focus{outline:2px solid var(--blue);outline-offset:1px}
-.btn{display:block;width:100%;margin-top:20px;font:800 21px "Barlow Condensed",sans-serif;letter-spacing:.3px;background:var(--red);color:#fff;border:0;border-radius:14px;padding:14px;cursor:pointer}
+.btn{display:block;width:100%;margin-top:20px;font:800 21px "Barlow Condensed",sans-serif;letter-spacing:.3px;background:linear-gradient(135deg,#ff5a3c,#ff8a3d);box-shadow:0 10px 22px -10px #ff5a3caa;color:#fff;border:0;border-radius:16px;padding:14px;cursor:pointer}
 .btn:disabled{opacity:.6}.lien{background:none;border:0;color:var(--blue);font:600 15px Barlow,sans-serif;padding:10px 0;cursor:pointer;text-decoration:underline}
 .case{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;color:var(--mute)}.case input{width:20px;height:20px;margin-top:2px}
 #msg{min-height:24px;margin-top:14px;font-size:15px}#msg.err{color:var(--red)}#msg.ok{color:var(--blue)}
@@ -33,7 +33,7 @@ input:focus{outline:2px solid var(--blue);outline-offset:1px}
 <script src="supabase.js"></script>
 </head>
 <body>
-<header><img src="icone-192.png" alt=""><h1>Détente et vitesse</h1><p>Tes programmes, tes séances, ta progression.</p></header>
+<header><img src="icone-192.png" alt=""><h1>Détente et vitesse</h1><p>Saute plus haut. Cours plus vite.</p></header>
 <main>
  <div class="onglets" id="onglets"><button type="button" data-m="in" aria-pressed="true">Se connecter</button><button type="button" data-m="up" aria-pressed="false">Créer un compte</button></div>
  <form id="f" novalidate>

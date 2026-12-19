@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   if (demande.length > 800 || contexte.length > 60000) return json(res, 413, { erreur: "trop" });
 
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY.replace(/\s+/g, "") }); // enlève espaces et sauts de ligne collés par erreur
     const r = await client.beta.messages.parse({
       model: "claude-opus-5-5",
       max_tokens: 16000,

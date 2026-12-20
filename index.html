@@ -224,10 +224,10 @@ textarea.champ:focus{outline:3px solid var(--blue);outline-offset:1px;border-col
 .semIA{display:flex;gap:6px;overflow-x:auto;margin:14px 0 14px;padding-bottom:2px}.semIA span{flex:1 0 92px;background:#ffffff1f;border-radius:14px;padding:8px;font-size:13px;line-height:1.25;font-weight:600}.semIA i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ffffff2e;font-style:normal;font-weight:800;font-size:12px;margin-bottom:6px}
 .semIA .ok i{background:#3ddc84;color:#0b3d22}.semIA .ici{background:#fff;color:#2a1fb0}.semIA .ici i{background:linear-gradient(135deg,#ff5a3c,#ff8a3d);color:#fff}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 14px;align-items:stretch}
-.nujour{position:relative;overflow:hidden;margin-top:18px;padding:20px;border-radius:22px;color:#fff;background:linear-gradient(140deg,#0b6e4f,#16a368 50%,#3ddc84);box-shadow:0 14px 32px -16px #16a368cc}
+.nujour{position:relative;overflow:hidden;margin-top:18px;padding:20px;border-radius:22px;color:#fff;background:linear-gradient(140deg,#5b4bff,#8f4dff 55%,#ff8a3d);box-shadow:0 14px 32px -16px #8f4dffcc}
 .nujour .sur{background:#ffffff26;color:#fff;display:inline-block;padding:5px 12px;border-radius:99px;font-weight:700;font-size:13px;letter-spacing:.4px;text-transform:uppercase;margin:0 0 10px}.nujour h2{font-size:32px;position:relative}.nujour .m{margin:6px 0 0;opacity:.95;position:relative}
 .nuj{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin:12px 0;position:relative}.nujour .anneau span{opacity:.9}
-.nujour .rapide{position:relative}.nujour .rapide button{background:#ffffff26;border:0;color:#fff}.nujour .btn{position:relative;margin-top:14px;background:#fff;color:#0b6e4f}
+.nujour .ajout{position:relative;margin:4px 0 0}.nujour .ajout input{border:0;background:#ffffffeb;color:#16152e}.nujour .ajout input::placeholder{color:#5f5d82}.nujour .btn{position:relative;margin-top:14px;background:#fff;color:#5b4bff;box-shadow:none}
 .voirP{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:#fff;font-weight:700;text-decoration:none;position:relative}
 .iaenc{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:light-dark(#e6f7ee,#123a26);color:light-dark(#0f7a3d,#7ee2a8);font-weight:700}.ia-badge.enc{background:light-dark(#e6f7ee,#123a26);color:light-dark(#0f7a3d,#7ee2a8);vertical-align:2px;margin:0 0 0 6px}
 .lbl{display:block;font-weight:600;margin:14px 0 6px}.modes{margin:18px 0 4px}.seg.modes button[aria-pressed=true]{background:linear-gradient(135deg,#5b4bff,#8f4dff);color:#fff}
@@ -246,7 +246,9 @@ textarea.champ:focus{outline:3px solid var(--blue);outline-offset:1px;border-col
 .nm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:stretch;margin:12px 0 22px}.nm .corps{height:auto}.nm .cv{height:clamp(300px,48vh,440px)}
 .nmx{display:flex;flex-direction:column;gap:8px;justify-content:center}.nmx div{background:var(--soft);border-radius:16px;padding:12px}.nmx b{display:block;font:800 26px/1.05 "Barlow Condensed",sans-serif}.nmx span{font-size:13px;color:var(--mute)}
 @media(max-width:520px){.nm{grid-template-columns:1fr}.nmx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
-#kcalG{display:block;width:100%;height:200px;margin:8px 0}
+#kcalG{display:block;width:100%;height:220px;margin:4px 0 8px;touch-action:pan-y}.gK{position:relative}
+.lgK{display:flex;gap:16px;margin:10px 0 0;font-size:14px;color:var(--mute)}.lgK span,.tipK span{display:inline-flex;align-items:center;gap:6px}.lgK i,.tipK i{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--redt)}.lgK i.o,.tipK i.o{border-top:2.5px dashed var(--link)}
+.tipK{position:absolute;top:-6px;z-index:2;display:grid;gap:2px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 8px 24px -12px #16152e66;pointer-events:none;white-space:nowrap}
 .mb{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border-radius:18px;background:var(--soft);margin:8px 0}.mb.moi{background:linear-gradient(var(--soft),var(--soft)) padding-box,linear-gradient(135deg,#5b4bff,#ff5a3c) border-box;border:2px solid transparent}
 .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px}.mbx b{display:block}.mbx small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pts{display:flex;gap:4px;margin-top:6px}.pts i{width:20px;height:20px;border-radius:6px;background:var(--line);font-style:normal;font-size:10px;font-weight:800;display:grid;place-items:center;color:var(--mute)}.pts i.f{background:linear-gradient(135deg,#5b4bff,#8f4dff);color:#fff}.pts i.a{box-shadow:0 0 0 2px var(--red)}
@@ -1484,7 +1486,7 @@ function carteNutriJour(){const n=nutS(),pl=n.plan;
  return`<section class="nujour"><div class="orbe a" aria-hidden="true"></div><p class="sur">Ta nutrition en cours</p><h2>${escH(pl.titre)}</h2>
  <div class="nuj"><div class="anneau"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="48" fill="none" stroke="#ffffff33" stroke-width="10"/><circle cx="55" cy="55" r="48" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,r))}" style="transition:stroke-dashoffset .8s"/></svg><div><b>${kfmt(v)}</b><span>sur ${kfmt(c)} kcal</span></div></div>
  <div><p class="m">${!v?"Ajoute ce que tu manges au fil de la journée.":rest>c*.1?`Encore <b>${kfmt(rest)} kcal</b> aujourd'hui.`:rest>=-c*.1?"<b>Objectif du jour atteint.</b>":`<b>${kfmt(-rest)} kcal</b> au-dessus de ton objectif.`}</p><p class="m" style="font-size:13px">${Math.round(pl.proteines)} g protéines · ${Math.round(pl.glucides)} g glucides · ${Math.round(pl.lipides)} g lipides</p></div></div>
- <div class="rapide">${[100,250,500].map(k=>`<button data-kc="${k}">+${k} kcal</button>`).join("")}</div>
+ <form class="ajout" id="kcalH"><input type="number" inputmode="numeric" min="1" max="5000" placeholder="Calories mangées" aria-label="Calories à ajouter"><button class="btn">Ajouter</button></form>
  <a class="voirP" href="#suivi" data-sv="nutri">Voir mon suivi nutrition ›</a></section>`}
 const accueilJour=()=>`<div class="duo">${iaActif()?carteIAJour():carteJour()}${carteNutriJour()}</div>`;
 document.addEventListener("click",e=>{const z=e.target.closest("a[data-cm-go],a[data-sv]");if(z){if(z.dataset.cmGo)S.vue.cm=z.dataset.cmGo;if(z.dataset.sv)S.vue.sv=z.dataset.sv;save()}const l=e.target.closest("a[data-ia-ouvre]");if(!l)return;S.vue.cm="prog";iaVue=l.dataset.iaOuvre;const r=$("iaRes");if(r)r.innerHTML=""},true);
@@ -1655,18 +1657,29 @@ function suiviNutri(){const n=nutS(),pl=n.plan;suiviNutri.suite=()=>{};
  <h2 style="margin-top:26px">Ton mannequin</h2><p class="mute" style="margin:4px 0 0;font-size:15px">Il prend ta silhouette (taille et poids) et se colore selon tes calories du jour : bleu en dessous, vert dans l'objectif, orange au-dessus.</p>
  <div class="nm"><div class="corps"><div class="cv" id="cvN"><p>Chargement du mannequin…</p></div></div><div class="nmx"><div><b>${String(pN).replace(".",",")} kg</b><span>${dp?(dp>0?"+":"")+String(dp).replace(".",",")+" kg depuis le début":"Poids actuel"}</span></div><div><b>${t} cm</b><span>Taille</span></div><div><b>${imc.toFixed(1).replace(".",",")}</b><span>IMC</span></div></div></div>
  <form class="ajout" id="pdsF"><input id="pdsIn" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="Mon poids du jour (kg)" aria-label="Poids du jour"><button class="btn alt">Mettre à jour</button></form>
- <h2 style="margin-top:22px">Tes 14 derniers jours</h2><p class="mute" style="margin:4px 0 0;font-size:15px">La ligne pointillée est ton objectif de ${kfmt(c)} kcal.</p><svg id="kcalG" role="img" aria-label="Calories des 14 derniers jours"></svg>
+ <h2 style="margin-top:22px">Tes 14 derniers jours</h2><p class="mute" style="margin:4px 0 0;font-size:15px">Ce que tu dois manger chaque jour, et ce que tu as vraiment mangé.</p><div class="lgK"><span><i class="o"></i>Objectif</span><span><i class="r"></i>Réel</span></div><div class="gK"><svg id="kcalG" role="img" aria-label="Calories des 14 derniers jours : objectif et réel"></svg><div class="tipK" id="tipK" hidden></div></div>
  <p class="mute" style="font-size:14px">Plan : ${escH(pl.titre)}. <a href="#coach" data-cm-go="nutri">Voir mes repas ou refaire mon plan</a></p><div style="height:20px"></div>`}
-function grapheK(){const e=$("kcalG");if(!e||!e.clientWidth)return;const n=nutS(),c=n.plan.calories,w=e.clientWidth,H=200,b0=H-24,j=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return{d,v:n.j[cleJ(d)]||0}}),mx=Math.max(c*1.3,...j.map(x=>x.v)),y=v=>b0-v/mx*(b0-10),lw=w/14,bw=Math.min(22,lw-6);
- let o=`<path d="M0 ${y(c)}H${w}" stroke="var(--mute)" stroke-dasharray="5 5" stroke-width="1.5"/>`;j.forEach((x,i)=>{const X=lw*i+(lw-bw)/2,Y=y(x.v);if(x.v)o+=`<rect x="${X}" y="${Y}" width="${bw}" height="${b0-Y}" rx="5" fill="${couleurK(x.v/c)}"/>`;else o+=`<rect x="${X}" y="${b0-3}" width="${bw}" height="3" rx="1.5" fill="var(--line)"/>`;
-  o+=`<text x="${X+bw/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${i===13?"Auj.":x.d.getDate()}</text>`});e.setAttribute("viewBox",`0 0 ${w} ${H}`);e.innerHTML=o}
+function grapheK(){const e=$("kcalG");if(!e||!e.clientWidth)return;const n=nutS(),c=n.plan.calories,w=e.clientWidth,H=220,g=40,dr=10,b0=H-26,t0=12,
+ j=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const k=cleJ(d);return{d,v:n.j[k]||0,o:(n.o||{})[k]||c}}),
+ m0=Math.max(...j.map(x=>Math.max(x.v,x.o)))*1.05,st=m0>2400?1000:500,nt=Math.max(2,Math.ceil(m0/st)),mx=st*nt,y=v=>b0-v/mx*(b0-t0),X=i=>g+i*(w-g-dr)/13,R=j.map((x,i)=>[i,x]).filter(([,x])=>x.v>0);
+ let o="";[...Array(nt+1).keys()].forEach(t=>{const Y=y(st*t);o+=`<path d="M${g} ${Y}H${w-dr}" stroke="var(--line)" stroke-width="1"/><text x="${g-6}" y="${Y+4}" text-anchor="end" font-size="11" fill="var(--mute)">${kfmt(st*t)}</text>`});
+ j.forEach((x,i)=>{if(i%2===1||i===13)o+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${i===13?"Auj.":x.d.getDate()}</text>`});
+ o+=`<path d="${j.map((x,i)=>(i?"L":"M")+X(i)+" "+y(x.o)).join("")}" fill="none" stroke="var(--link)" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+ if(R.length>1)o+=`<path d="${R.map(([i,x],z)=>(z?"L":"M")+X(i)+" "+y(x.v)).join("")}" fill="none" stroke="var(--redt)" stroke-width="2" stroke-linejoin="round"/>`;
+ R.forEach(([i,x])=>o+=`<circle cx="${X(i)}" cy="${y(x.v)}" r="4.5" fill="var(--redt)" stroke="var(--bg)" stroke-width="2"/>`);
+ o+=`<path id="kcalX" d="" stroke="var(--mute)" stroke-width="1"/><rect x="${g}" y="0" width="${w-g-dr}" height="${H}" fill="transparent"/>`;
+ e.setAttribute("viewBox",`0 0 ${w} ${H}`);e.innerHTML=o;
+ const tip=$("tipK"),bouge=ev=>{const b=e.getBoundingClientRect(),i=Math.max(0,Math.min(13,Math.round((ev.clientX-b.left-g)/((w-g-dr)/13)))),x=j[i];
+  $("kcalX").setAttribute("d",`M${X(i)} ${t0}V${b0}`);tip.hidden=false;tip.innerHTML=`<b>${x.d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</b><span><i class="r"></i>Réel : ${x.v?kfmt(x.v)+" kcal":"rien noté"}</span><span><i class="o"></i>Objectif : ${kfmt(x.o)} kcal</span>`;
+  tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,X(i)-tip.offsetWidth/2))+"px"};
+ e.onpointermove=bouge;e.onpointerdown=bouge;e.onpointerleave=()=>{tip.hidden=true;$("kcalX").setAttribute("d","")}}
 addEventListener("resize",()=>{if(S.vue.sv==="nutri"&&location.hash==="#suivi")grapheK()});
 let vueN=null,chargeN=null;
 function mannequinN(kg,cm,col){const cv=$("cvN");if(!cv)return;
  (chargeN||(chargeN=chargerA())).then(()=>{if(!cv.isConnected)return;if(!vueN||!vueN.hote.isConnected){vueN=new Athlete.Vue(cv);vueN.az=25;new ResizeObserver(()=>vueN.hote.clientWidth&&vueN.taille()).observe(cv)}cv.querySelector("p")?.remove();
   vueN.silhouette(kg,cm);vueN.teintes({});vueN.peau(col,.42);vueN.taille()}).catch(()=>{chargeN=null;cv.innerHTML="<p>Le mannequin 3D ne peut pas s'afficher ici.</p>"})}
-function ajoutK(d,abs){const n=nutS(),k=cleJ(Date.now());n.j[k]=Math.max(0,Math.min(20000,abs?d:(n.j[k]||0)+d));n.maj=Date.now();save();if(!$("vue-programmes").hidden){$("auj").innerHTML=accueilJour();return}const y=scrollY;suivi();scrollTo(0,y)}
-document.addEventListener("submit",e=>{if(e.target.id==="kcalF"){e.preventDefault();const v=Math.round(+$("kcalIn").value);if(v>0)ajoutK(v)}
+function ajoutK(d,abs){const n=nutS(),k=cleJ(Date.now());if(n.plan){n.o={...(n.o||{}),[k]:n.plan.calories}}n.j[k]=Math.max(0,Math.min(20000,abs?d:(n.j[k]||0)+d));n.maj=Date.now();save();if(!$("vue-programmes").hidden){$("auj").innerHTML=accueilJour();return}const y=scrollY;suivi();scrollTo(0,y)}
+document.addEventListener("submit",e=>{if(e.target.id==="kcalF"||e.target.id==="kcalH"){e.preventDefault();const v=Math.round(+e.target.querySelector("input").value);if(v>0)ajoutK(v)}
  if(e.target.id==="pdsF"){e.preventDefault();const v=+String($("pdsIn").value).replace(",",".");if(v>=30&&v<=250){const n=nutS();n.pds[cleJ(Date.now())]=Math.round(v*10)/10;n.p.poids=n.pds[cleJ(Date.now())];save();const y=scrollY;suivi();scrollTo(0,y)}}});
 
 /* ---------- Groupes d'amis (version en ligne avec comptes) ---------- */

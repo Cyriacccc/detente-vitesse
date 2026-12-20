@@ -106,7 +106,6 @@ grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bk .btn{margin:0;font-si
 </style>
 <header class="hero"><div class="aurore" aria-hidden="true"><i></i><i></i><i></i></div><div class="w"><div class="txt"><p class="sur">Ton coach de poche</p><h1>Saute plus haut.<br>Cours plus vite.</h1>
 <p>Des programmes guidés, un coach 3D pour chaque geste et ta progression en direct. Ta prochaine séance t'attend.</p>
-<a class="btn" id="reprendre" href="#programmes" data-q="ouvrir">Trouver mon programme</a>
 <div class="chips"><span><b>11</b> programmes</span><span><b>3D</b> coach animé</span><span><b>100 %</b> perso</span></div></div>
 <div class="deco" id="decoH"><div class="sol" aria-hidden="true"></div><div class="toise" aria-hidden="true"><i></i><span>+10 cm</span></div></div></div></header>
 <div class="w"><div id="auj"></div><a class="iacard" href="#coach"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span style="flex:1"><span class="ia-badge">NOUVEAU</span><h3>DupFit IA</h3><p>Une blessure ? Un objectif précis ? Décris-le, l'IA crée ton programme.</p></span><span class="go" aria-hidden="true">›</span></a><h2 style="margin-top:28px">Tous les programmes</h2><div class="grid" id="liste"></div>
@@ -1007,12 +1006,13 @@ const boite=document.createElement("div");boite.innerHTML=`<div class="s3d"><div
 const b3=s=>boite.querySelector(s);let scene3=null,charge3=null,cle3="",tour3=0;
 const script=u=>new Promise((ok,ko)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=ko;document.head.append(e);setTimeout(ko,25000)});
 const charger3=()=>charge3||(charge3=script("three.min.js").then(()=>script("moteur.js")).then(()=>script("mouvements.js")).then(()=>{const k=document.createElement("canvas");if(!(k.getContext("webgl2")||k.getContext("webgl")))throw new Error("webgl");scene3=new Moteur.Vue(b3(".cv"));b3(".cv p").remove();new ResizeObserver(()=>scene3.ex&&b3(".cv").clientWidth&&scene3.taille()).observe(b3(".cv"))}));
+const chargerA=()=>charger3().then(()=>window.Athlete||script("athlete.js")).then(()=>Athlete.charger());
 function etat3(){b3("[data-c=pause]").textContent=scene3.marche?"Pause":"Lecture";b3("[data-c=lent]").setAttribute("aria-pressed",scene3.vit<1)}
 function montrer(hote,cle){if(boite.parentNode!==hote)hote.append(boite);const neuf=cle!==cle3;cle3=cle;
  charger3().then(()=>{if(cle3!==cle)return;if(neuf||scene3.cle!==cle){scene3.cle=cle;scene3.charger(MOUV[cle]);tour3=0;b3(".mus").innerHTML="<i></i>"+MOUV[cle].m.map(m=>MUS[m]).join(", ").replace(/^./,c=>c.toUpperCase());if(matchMedia("(prefers-reduced-motion:reduce)").matches)scene3.marche=false}
   else scene3.taille();etat3();let ph="";scene3.demarrer(v=>{const p=v.phase();if(p!==ph){ph=p;b3(".ph").textContent=p}})}).catch(e=>{console.error(e);let p=b3(".cv p");if(!p){p=document.createElement("p");b3(".cv").prepend(p)}b3(".ct").hidden=true;b3(".ph").textContent="";const gl=e?.message==="webgl"||/WebGL/i.test(e?.message||"");p.innerHTML=(gl?"La 3D est désactivée sur ce navigateur (WebGL). Active l'accélération matérielle, ou ouvre l'appli sur ton téléphone.":"Le mouvement n'a pas pu se charger. Vérifie ta connexion.")+'<br><button data-c="encore" style="margin-top:12px;padding:0 18px">Réessayer</button>'})}
 let mv="det1-0";
-$("galerie").innerHTML=P.map(p=>`<h2>${p.t}</h2>${p.s.map(s=>s.x.map((x,i)=>`<button data-g="${s.id}-${i}"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9.5l9 5.5-9 5.5z" fill="currentColor"/></svg>${x.n}</button>`).join("")).join("")}`).join("");
+{const vu=new Set();$("galerie").innerHTML=P.map(p=>`<h2>${p.t}</h2>${p.s.map(s=>s.x.map((x,i)=>vu.has(x.n)?"":(vu.add(x.n),`<button data-g="${s.id}-${i}"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9.5l9 5.5-9 5.5z" fill="currentColor"/></svg>${x.n}</button>`)).join("")).join("")}`).join("")}
 
 /* Recherche dans les exercices */
 $("mvq").addEventListener("input",()=>{const q=$("mvq").value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");let n=0;
@@ -1064,8 +1064,8 @@ const maj1=t=>t.charAt(0).toUpperCase()+t.slice(1),liste=a=>a.length<2?a.join(""
 const corps=document.createElement("div");corps.className="corps";corps.innerHTML='<div class="cv" id="cvm"><p>Chargement du mannequin…</p></div>';
 let vueM=null,azM=0,chargeM=null;
 function mannequin(vals,rang){const h=$("hoteM");if(!h)return;h.append(corps);const cv=corps.firstChild;
- (chargeM||(chargeM=charger3().then(()=>{vueM=new Moteur.Vue(cv);cv.querySelector("p")?.remove();vueM.carte();vueM.az=azM;new ResizeObserver(()=>cv.clientWidth&&vueM.taille()).observe(cv)}))).then(()=>{
-  if(!corps.isConnected)return;vueM.teintes(Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,teinte(v)])));
+ (chargeM||(chargeM=chargerA().then(()=>{vueM=new Athlete.Vue(cv);cv.querySelector("p")?.remove();vueM.az=azM;new ResizeObserver(()=>cv.clientWidth&&vueM.taille()).observe(cv)}))).then(()=>{
+  if(!corps.isConnected)return;vueM.teintes(Object.fromEntries(Object.entries(vals).filter(([k,v])=>v>0).map(([k,v])=>[k,teinte(v)])));
   cv.querySelectorAll("button").forEach(b=>b.remove());vueM.marques=rang.map((m,i)=>{const b=document.createElement("button");b.className="mq";b.dataset.muscle=m;b.textContent=i+1;b.setAttribute("aria-label",maj1(MUS[m])+", rang "+(i+1));b.style.background=teinte(vals[m]);b.style.color=vals[m]<.42?"#16152e":"#fff";cv.append(b);return{m,b}});vueM.taille()})
  .catch(e=>{console.error(e);chargeM=null;cv.innerHTML="<p>Le mannequin 3D ne peut pas s'afficher ici. Le classement ci-dessous donne les mêmes informations.</p>"})}
 function pivoter(az){if(!vueM)return;const a0=((vueM.az%360)+540)%360-180,d=((az-a0)%360+540)%360-180,t0=performance.now();azM=az;if(matchMedia("(prefers-reduced-motion:reduce)").matches){vueM.az=az;return vueM.rendre()}
@@ -1105,7 +1105,7 @@ function combo(q,wk=0){const sc={},de={};P.forEach(p=>{sc[p.id]=0;de[p.id]=[]});
  return{manque,note:pos.note,veille:pos.veille,c:[...new Set([A,B,C])],plan,hors:n<4&&C!==B?C:null,lourd,leger,de,rep:{saut:[a5(q.poids*.05),a5(q.poids*.1)],main:[a5(q.poids*.08),a5(q.poids*.14)],barre:[b5(q.poids*.2),b5(q.poids*.3)],box:[b5(q.taille*.2),b5(q.taille*.28)]}}}
 const ROLE=["Programme principal","Programme secondaire","Programme de soutien"];
 function raison(r,id){const d=[...r.de[id]].sort((a,b)=>b[0]-a[0]),b=d.filter(x=>x[2]==="b").map(x=>x[1].toLowerCase()),s=d.find(x=>x[2]==="s");const m=[];if(b.length)m.push((b.length>1?"tes objectifs « ":"ton objectif « ")+b.slice(0,2).join(" » et « ")+" »");if(s)m.push(s[1]==="Pas de sport en ce moment"?"ta reprise":s[1]==="Autre sport"?"ton sport":"ton sport ("+s[1].toLowerCase()+")");if(id==="isometrie"&&r.lourd)m.push("ton gabarit, qui charge davantage les genoux à la réception");if(id==="force"&&r.leger)m.push("ton gabarit léger, qui a surtout besoin de force");return m.length?"Choisi pour "+liste(m)+".":"Choisi pour équilibrer les deux autres."}
-function blocCombo(){const q=S.profil;if(!q)return`<section class="seance"><h2>Quel programme pour toi ?</h2><p style="margin:8px 0 14px">Réponds à quelques questions : l'appli compose ton programme et place tes séances dans la semaine.</p><button class="btn" data-q="ouvrir">Trouver mon programme</button></section>`;
+function blocCombo(){const q=S.profil;if(!q)return"";
  const r=combo(q);return`<section class="seance"><h2>Mon programme</h2><p class="mute" style="margin:6px 0 10px">${(SPORT[q.sport]||SPORT.autre)[0]}, ${q.taille} cm, ${q.poids} kg, ${q.jours} séances par semaine</p><p>${r.c.map(id=>P.find(x=>x.id===id).t).join(" + ")}</p><a class="btn" href="#combo">${q.deb?"Ouvrir mon programme":"Voir et choisir ce programme"}</a></section>`}
 function questionnaire(){const q=S.profil||{sport:"",but:[],taille:"",poids:"",jours:"3",mat:"1"};
  dlg("Trouver mon programme",`<form id="fq" novalidate><label for="q-sport">Quel sport fais-tu ?</label><select class="champ" id="q-sport"><option value="">Choisis ton sport</option>${Object.entries(SPORT).map(([k,v])=>`<option value="${k}"${q.sport===k?" selected":""}>${v[0]}</option>`).join("")}</select>
@@ -1620,9 +1620,8 @@ function grapheK(){const e=$("kcalG");if(!e||!e.clientWidth)return;const n=nutS(
 addEventListener("resize",()=>{if(S.vue.sv==="nutri"&&location.hash==="#suivi")grapheK()});
 let vueN=null,chargeN=null;
 function mannequinN(kg,cm,col){const cv=$("cvN");if(!cv)return;
- (chargeN||(chargeN=charger3())).then(()=>{if(!cv.isConnected)return;if(!vueN||!vueN.hote.isConnected){vueN=new Moteur.Vue(cv);vueN.carte();vueN.az=25;new ResizeObserver(()=>vueN.hote.clientWidth&&vueN.taille()).observe(cv)}cv.querySelector("p")?.remove();
-  const sy=Math.min(1.1,Math.max(.88,cm/178)),bmi=kg/((cm/100)**2),sx=Math.min(1.5,Math.max(.78,(bmi/22.5)**1.15));vueN.perso.g.scale.set(sx,sy,sx);
-  vueN.teintes(Object.fromEntries(Object.keys(MUS).map(k=>[k,col])));try{vueN.perso.peau.color.set(col)}catch(e){}vueN.taille();vueN.rendre()}).catch(()=>{chargeN=null;cv.innerHTML="<p>Le mannequin 3D ne peut pas s'afficher ici.</p>"})}
+ (chargeN||(chargeN=chargerA())).then(()=>{if(!cv.isConnected)return;if(!vueN||!vueN.hote.isConnected){vueN=new Athlete.Vue(cv);vueN.az=25;new ResizeObserver(()=>vueN.hote.clientWidth&&vueN.taille()).observe(cv)}cv.querySelector("p")?.remove();
+  vueN.silhouette(kg,cm);vueN.teintes({});vueN.peau(col,.42);vueN.taille()}).catch(()=>{chargeN=null;cv.innerHTML="<p>Le mannequin 3D ne peut pas s'afficher ici.</p>"})}
 function ajoutK(d,abs){const n=nutS(),k=cleJ(Date.now());n.j[k]=Math.max(0,Math.min(20000,abs?d:(n.j[k]||0)+d));n.maj=Date.now();save();const y=scrollY;suivi();scrollTo(0,y)}
 document.addEventListener("submit",e=>{if(e.target.id==="kcalF"){e.preventDefault();const v=Math.round(+$("kcalIn").value);if(v>0)ajoutK(v)}
  if(e.target.id==="pdsF"){e.preventDefault();const v=+String($("pdsIn").value).replace(",",".");if(v>=30&&v<=250){const n=nutS();n.pds[cleJ(Date.now())]=Math.round(v*10)/10;n.p.poids=n.pds[cleJ(Date.now())];save();const y=scrollY;suivi();scrollTo(0,y)}}});
@@ -1667,7 +1666,6 @@ function route(){let h=location.hash.slice(1)||"programmes";if(h==="videos"){h="
  const onglet=v==="detail"||v==="combo"?"programmes":v;document.querySelectorAll(".tabs a").forEach(a=>a.getAttribute("href")==="#"+onglet?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  document.querySelector(".tabs").hidden=v==="seance";$("bandeau").hidden=!S.actif||v==="seance";document.body.classList.toggle("encours",!!S.actif);
  if(p)detail(p);if(v==="videos")biblio();if(v==="mouvements"){galerie();biblio()}if(v==="suivi")suivi();if(v==="coach")coachModes();if(v==="groupes")groupes();if(v==="combo"&&S.profil)pageCombo();if(v==="programmes"){$("auj").innerHTML=accueilJour();deco($("decoH"),["z-detente","z-vitesse","z-puissance","z-appuis"])}if(v!=="programmes"&&v!=="detail"&&v!=="combo")deco(null);if(v==="seance"){seance();eveil()}
- {const r=$("reprendre");if(iaActif()){r.href="#coach";r.dataset.iaOuvre=iaActif().id;delete r.dataset.q;r.textContent="Mon programme"}else if(S.profil){delete r.dataset.iaOuvre;r.href="#combo";delete r.dataset.q;r.textContent=S.profil.deb?"Ma séance du jour":"Voir mon programme"}else{delete r.dataset.iaOuvre;r.href="#programmes";r.dataset.q="ouvrir";r.textContent="Trouver mon programme"}}
  battre();scrollTo(0,0);const z=$("vue-"+v);z.classList.remove("entre");void z.offsetWidth;z.classList.add("entre")}
 
 document.addEventListener("click",e=>{const b=e.target.closest("button,g[data-i]");if(!b)return;const D=b.dataset;

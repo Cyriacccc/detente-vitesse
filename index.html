@@ -223,6 +223,11 @@ textarea.champ:focus{outline:3px solid var(--blue);outline-offset:1px;border-col
 .iajour .jaugeM{background:#ffffff33;margin:12px 0 2px;height:10px}.iajour .jaugeM i{background:linear-gradient(90deg,#ffd23d,#ff8a3d)}
 .semIA{display:flex;gap:6px;overflow-x:auto;margin:14px 0 14px;padding-bottom:2px}.semIA span{flex:1 0 92px;background:#ffffff1f;border-radius:14px;padding:8px;font-size:13px;line-height:1.25;font-weight:600}.semIA i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ffffff2e;font-style:normal;font-weight:800;font-size:12px;margin-bottom:6px}
 .semIA .ok i{background:#3ddc84;color:#0b3d22}.semIA .ici{background:#fff;color:#2a1fb0}.semIA .ici i{background:linear-gradient(135deg,#ff5a3c,#ff8a3d);color:#fff}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 14px;align-items:stretch}
+.nujour{position:relative;overflow:hidden;margin-top:18px;padding:20px;border-radius:22px;color:#fff;background:linear-gradient(140deg,#0b6e4f,#16a368 50%,#3ddc84);box-shadow:0 14px 32px -16px #16a368cc}
+.nujour .sur{background:#ffffff26;color:#fff;display:inline-block;padding:5px 12px;border-radius:99px;font-weight:700;font-size:13px;letter-spacing:.4px;text-transform:uppercase;margin:0 0 10px}.nujour h2{font-size:32px;position:relative}.nujour .m{margin:6px 0 0;opacity:.95;position:relative}
+.nuj{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin:12px 0;position:relative}.nujour .anneau span{opacity:.9}
+.nujour .rapide{position:relative}.nujour .rapide button{background:#ffffff26;border:0;color:#fff}.nujour .btn{position:relative;margin-top:14px;background:#fff;color:#0b6e4f}
 .voirP{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:#fff;font-weight:700;text-decoration:none;position:relative}
 .iaenc{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:light-dark(#e6f7ee,#123a26);color:light-dark(#0f7a3d,#7ee2a8);font-weight:700}.ia-badge.enc{background:light-dark(#e6f7ee,#123a26);color:light-dark(#0f7a3d,#7ee2a8);vertical-align:2px;margin:0 0 0 6px}
 .lbl{display:block;font-weight:600;margin:14px 0 6px}.modes{margin:18px 0 4px}.seg.modes button[aria-pressed=true]{background:linear-gradient(135deg,#5b4bff,#8f4dff);color:#fff}
@@ -955,8 +960,8 @@ const PIA={id:"ia",t:"DupFit IA",d:"Séances sur mesure créées par DupFit IA",
 const seancesIA=a=>Array.isArray(a.seances)?a.seances:Array.isArray(a.x)?[{id:a.id,t:a.t,ech:a.ech,x:a.x}]:[];
 const regIA=()=>{S.ia=Array.isArray(S.ia)?S.ia:[];S.ia.forEach(a=>{if(!a||!/^ia\w+$/.test(a.id))return;const p={...PIA,t:a.seances?a.t:PIA.t};seancesIA(a).forEach(q=>{if(!q||!/^ia\w+$/.test(q.id)||!Array.isArray(q.x))return;SE[q.id]={s:{id:q.id,t:q.t,b:q.obj||a.resume,r:75,v:"",g:0,ech:q.ech,x:q.x.filter(e=>EX[e.k]).map(e=>({...EX[e.k],s:[e.s,e.s],r:[e.r,e.r],a:0,pq:e.pq}))},p}})})};regIA();
 // Mes programmes : les programmes IA et le plan nutrition déjà créés y sont rangés une fois.
-if(!S.mesInit){S.mesInit=1;(Array.isArray(S.ia)?S.ia:[]).forEach(a=>{if(a&&!a.del&&a.seances&&!a.mes)a.mes=a.date||Date.now()});if(S.profil?.deb)S.mesC={...(S.mesC||{}),combo:Date.now()};
- const n=S.nut;if(n?.plan){n.plan.id=n.plan.id||"n"+(n.plan.date||Date.now()).toString(36);n.mes=Array.isArray(n.mes)?n.mes:[];if(!n.mes.some(x=>x.id===n.plan.id))n.mes.push({...n.plan})}}
+if((S.mesInit||0)<2){S.mesInit=2;(Array.isArray(S.ia)?S.ia:[]).forEach(a=>{if(a&&!a.del&&a.seances&&!a.mes){a.mes=a.date||Date.now();a.maj=Date.now()}});if(S.profil?.deb)S.mesC={...(S.mesC||{}),combo:Date.now()};
+ const n=S.nut;if(n?.plan){n.plan.id=n.plan.id||"n"+(n.plan.date||Date.now()).toString(36);n.mes=Array.isArray(n.mes)?n.mes:[];if(!n.mes.some(x=>x.id===n.plan.id)){n.mes.push({...n.plan});n.maj=Date.now()}}}
 // Les séances de la première version n'avaient ni heure ni durée : elles sont gardées.
 if(Array.isArray(S.fait)){S.fait.forEach(f=>{const id="v1-"+f.d+"-"+f.s,[a,m,j]=f.d.split("-");if(!S.h[id])S.h[id]={id,s:f.s,w:f.w||1,debut:+new Date(a,m-1,j,12),dur:0,maj:1}});delete S.fait;delete S.coches}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.DV_push)window.DV_push(S);if(window.DV_G&&typeof statsGroupe==="function")try{window.DV_G.publier(statsGroupe())}catch(e){}};
@@ -1288,7 +1293,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pk],[data-
  if(D.t)return formTest(D.t==="ouvrir"?"saut":D.t);
  if(D.ts){const t=S.t[D.ts];if(t){noterT({...t,del:true});const y=scrollY;suivi();scrollTo(0,y)}return}
  if(D.sp!==undefined){const l=lundi(Date.now());l.setDate(l.getDate()-7*D.sp);S.profil.deb=+l;S.profil.maj=Date.now();save();envoyerProfil();const y=scrollY;pageCombo();return scrollTo(0,y)}
- if(D.pr==="choisir"){S.profil.deb=Date.now();S.profil.maj=Date.now();S.dernier="combo";save();envoyerProfil();aller("programmes");return}
+ if(D.pr==="choisir"){S.profil.deb=Date.now();if(!(S.mesC||{}).combo)S.mesC={...(S.mesC||{}),combo:Date.now()};S.profil.maj=Date.now();S.dernier="combo";save();envoyerProfil();aller("programmes");return}
  if(D.pr==="arret"){S.profil.deb=0;S.profil.maj=Date.now();save();envoyerProfil();pageCombo();return scrollTo(0,0)}
  if(D.e)return pasEch(99);
  if(D.vers)return document.getElementById("c-"+D.vers)?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1473,7 +1478,15 @@ function carteIAJour(){const a=iaActif();if(!a)return"";const e=etatIA(a),pc=Mat
  <div class="semIA">${e.L.map(q=>`<span class="${e.fs.has(q.id)?"ok":e.suiv===q?"ici":""}"><i>${e.fs.has(q.id)?"✓":q.jour?escH(q.jour.slice(0,3)):"·"}</i>${escH(q.t)}</span>`).join("")}</div>
  ${e.fini?'<p class="m"><b>Programme terminé, bravo !</b> Demande un nouveau programme au coach IA.</p>':e.suiv?`<button class="btn" data-go="${e.suiv.id}">${S.actif?.s===e.suiv.id?"Reprendre":"Séance du jour"} : ${escH(e.suiv.t)}</button>`:'<p class="m"><b>Toutes tes séances de la semaine sont faites.</b> Récupère bien, la suite lundi.</p>'}
  <a class="voirP" href="#coach" data-ia-ouvre="${a.id}">Voir tout le programme ›</a></section>`}
-const accueilJour=()=>iaActif()?carteIAJour():carteJour();
+function carteNutriJour(){const n=nutS(),pl=n.plan;
+ if(!pl)return`<section class="nujour"><div class="orbe a" aria-hidden="true"></div><p class="sur">Ta nutrition</p><h2>Ton plan nutrition</h2><p class="m">DupFit IA calcule tes calories et tes macros, puis te propose des repas simples.</p><a class="btn" href="#coach" data-cm-go="nutri">Créer mon plan</a></section>`;
+ const c=pl.calories,v=n.j[cleJ(Date.now())]||0,r=v/c,C=2*Math.PI*48,col=couleurK(r),rest=c-v;
+ return`<section class="nujour"><div class="orbe a" aria-hidden="true"></div><p class="sur">Ta nutrition en cours</p><h2>${escH(pl.titre)}</h2>
+ <div class="nuj"><div class="anneau"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="48" fill="none" stroke="#ffffff33" stroke-width="10"/><circle cx="55" cy="55" r="48" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,r))}" style="transition:stroke-dashoffset .8s"/></svg><div><b>${kfmt(v)}</b><span>sur ${kfmt(c)} kcal</span></div></div>
+ <div><p class="m">${!v?"Ajoute ce que tu manges au fil de la journée.":rest>c*.1?`Encore <b>${kfmt(rest)} kcal</b> aujourd'hui.`:rest>=-c*.1?"<b>Objectif du jour atteint.</b>":`<b>${kfmt(-rest)} kcal</b> au-dessus de ton objectif.`}</p><p class="m" style="font-size:13px">${Math.round(pl.proteines)} g protéines · ${Math.round(pl.glucides)} g glucides · ${Math.round(pl.lipides)} g lipides</p></div></div>
+ <div class="rapide">${[100,250,500].map(k=>`<button data-kc="${k}">+${k} kcal</button>`).join("")}</div>
+ <a class="voirP" href="#suivi" data-sv="nutri">Voir mon suivi nutrition ›</a></section>`}
+const accueilJour=()=>`<div class="duo">${iaActif()?carteIAJour():carteJour()}${carteNutriJour()}</div>`;
 document.addEventListener("click",e=>{const z=e.target.closest("a[data-cm-go],a[data-sv]");if(z){if(z.dataset.cmGo)S.vue.cm=z.dataset.cmGo;if(z.dataset.sv)S.vue.sv=z.dataset.sv;save()}const l=e.target.closest("a[data-ia-ouvre]");if(!l)return;S.vue.cm="prog";iaVue=l.dataset.iaOuvre;const r=$("iaRes");if(r)r.innerHTML=""},true);
 function carteIA(a,neuf){const ev=(a.eviter||[]).map(k=>EX[k]?.n).filter(Boolean),L=seancesIA(a),prog=!!a.seances;
  const bloc1=(q,n)=>`<details class="iaS"${n===0?" open":""}><summary><span class="n">${n+1}</span><span class="tx"><b>${escH(q.t)}</b><small>${q.jour?escH(q.jour)+" · ":""}${pl(q.x.length,"exercice")}</small></span></summary>${q.obj?`<p style="margin:8px 0 4px">${escH(q.obj)}</p>`:""}
@@ -1514,7 +1527,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.id==="iaGo")return lancerIA();if(D.mic)return micIA(D.mic,b);if(D.iaRm!==undefined){const m=iaMed.splice(+D.iaRm,1)[0];if(m)URL.revokeObjectURL(m.u);vignettes();return}if(b.id==="iaStop"){iaCtl?.abort();return}
  if(D.iaEx){$("iaQ").value=IA_EX[+D.iaEx][1];$("iaQ").focus();return}
  if(D.iaVoir){iaVue=D.iaVoir;const a=S.ia.find(x=>x.id===D.iaVoir);$("iaRes").innerHTML=carteIA(a);$("iaEtat").innerHTML="";$("iaRes").scrollIntoView({behavior:"smooth",block:"start"});return}
- if(D.iaMain||D.iaStop){if(D.iaMain)S.iaActif={id:D.iaMain,debut:Date.now()};else delete S.iaActif;save();const a=S.ia.find(x=>x.id===(D.iaMain||iaVue));if(a&&$("iaRes"))$("iaRes").innerHTML=carteIA(a);listeIA();if(location.hash==="#suivi")suivi();if(location.hash==="#mes")mes();return}
+ if(D.iaMain||D.iaStop){if(D.iaMain){S.iaActif={id:D.iaMain,debut:Date.now()};const a=S.ia.find(x=>x.id===D.iaMain);if(a&&!a.mes){a.mes=Date.now();a.maj=Date.now()}}else delete S.iaActif;save();const a=S.ia.find(x=>x.id===(D.iaMain||iaVue));if(a&&$("iaRes"))$("iaRes").innerHTML=carteIA(a);listeIA();if(location.hash==="#suivi")suivi();if(location.hash==="#mes")mes();return}
  if(D.iaSup){const a=S.ia.find(x=>x.id===D.iaSup);if(!a)return;a.del=true;if(S.iaActif?.id===a.id)delete S.iaActif;a.maj=Date.now();save();if(iaVue===a.id){iaVue="";$("iaRes").innerHTML=""}listeIA();return}
  if(D.mouv)setTimeout(()=>{if(!$("dlg").open||$("dlg-c").querySelector("[data-askq]"))return;const[sid,i]=D.mouv.split("-"),x=SE[sid]?.s.x[+i];if(x){const a=document.createElement("button");a.className="btn alt";a.style.marginTop="12px";a.dataset.askq=x.n;a.textContent="Demander conseil au coach IA";$("dlg-c").append(a)}},0);
  if(D.askq){ferme();S.vue.cm="q";save();aller("coach");setTimeout(()=>{const q=$("qIn");if(q){q.value=`Des conseils pour bien faire « ${D.askq} » ?`;q.focus()}},300);return}
@@ -1652,7 +1665,7 @@ let vueN=null,chargeN=null;
 function mannequinN(kg,cm,col){const cv=$("cvN");if(!cv)return;
  (chargeN||(chargeN=chargerA())).then(()=>{if(!cv.isConnected)return;if(!vueN||!vueN.hote.isConnected){vueN=new Athlete.Vue(cv);vueN.az=25;new ResizeObserver(()=>vueN.hote.clientWidth&&vueN.taille()).observe(cv)}cv.querySelector("p")?.remove();
   vueN.silhouette(kg,cm);vueN.teintes({});vueN.peau(col,.42);vueN.taille()}).catch(()=>{chargeN=null;cv.innerHTML="<p>Le mannequin 3D ne peut pas s'afficher ici.</p>"})}
-function ajoutK(d,abs){const n=nutS(),k=cleJ(Date.now());n.j[k]=Math.max(0,Math.min(20000,abs?d:(n.j[k]||0)+d));n.maj=Date.now();save();const y=scrollY;suivi();scrollTo(0,y)}
+function ajoutK(d,abs){const n=nutS(),k=cleJ(Date.now());n.j[k]=Math.max(0,Math.min(20000,abs?d:(n.j[k]||0)+d));n.maj=Date.now();save();if(!$("vue-programmes").hidden){$("auj").innerHTML=accueilJour();return}const y=scrollY;suivi();scrollTo(0,y)}
 document.addEventListener("submit",e=>{if(e.target.id==="kcalF"){e.preventDefault();const v=Math.round(+$("kcalIn").value);if(v>0)ajoutK(v)}
  if(e.target.id==="pdsF"){e.preventDefault();const v=+String($("pdsIn").value).replace(",",".");if(v>=30&&v<=250){const n=nutS();n.pds[cleJ(Date.now())]=Math.round(v*10)/10;n.p.poids=n.pds[cleJ(Date.now())];save();const y=scrollY;suivi();scrollTo(0,y)}}});
 

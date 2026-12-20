@@ -12,7 +12,7 @@
  function fusion(L,R){const o={...R,...L};o.h=parId(L.h,R.h);o.t=parId(L.t,R.t);
   if(R.profil&&(!L.profil||(L.profil.maj||0)<(R.profil.maj||0)))o.profil=R.profil;
   {const m={};[...(Array.isArray(R.ia)?R.ia:[]),...(Array.isArray(L.ia)?L.ia:[])].forEach(x=>{if(x&&x.id&&(!m[x.id]||(m[x.id].maj||0)<(x.maj||0)))m[x.id]=x});if(R.ia||L.ia)o.ia=Object.values(m)}
-  ["sem","vue"].forEach(k=>{if(R[k]||L[k])o[k]={...(R[k]||{}),...(L[k]||{})}});
+  ["sem","vue","mesC"].forEach(k=>{if(R[k]||L[k])o[k]={...(R[k]||{}),...(L[k]||{})}});
   if(R.nut||L.nut){const a=R.nut||{},b=L.nut||{},n=(b.maj||0)>=(a.maj||0)?{...a,...b}:{...b,...a};n.j={...(a.j||{}),...(b.j||{})};n.pds={...(a.pds||{}),...(b.pds||{})};o.nut=n}if(!L.actif&&R.actif)o.actif=R.actif;return o}
  const msg=t=>{const e=document.getElementById("dvSync");if(e)e.textContent=t};
  async function envoyer(S){if(!sb||!pret)return;const j=JSON.stringify(S);if(j===dernierEnvoi)return;

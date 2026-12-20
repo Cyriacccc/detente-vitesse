@@ -1,4 +1,4 @@
-// DupFit IA : fonction serverless Vercel. La clé Anthropic reste sur le serveur (variable ANTHROPIC_API_KEY).
+// DupFit IA : fonction serverless Vercel. La clé Anthropic reste sur le serveur (variable CLE_API_ANTHROPIC).
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { betaStandardSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/beta/standard-schema";
@@ -6,6 +6,16 @@ import { betaStandardSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/beta/s
 const SB_URL = process.env.SUPABASE_URL || "https://wmefikjvmqealolnunez.supabase.co";
 const SB_CLE = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_L2pzhWr0X02KDjq2Kn6Icw_0nS7TESD";
 const LIMITE = Number(process.env.DUPFIT_IA_LIMITE || 20); // demandes par personne et par jour
+const BUDGET = Number(process.env.DUPFIT_IA_BUDGET || 1); // euros d'IA par personne, au total
+// Prix Anthropic en dollars par million de tokens (entrée, sortie). Compté 1 $ = 1 € : un peu plus strict que le vrai taux.
+const PRIX = { "claude-opus-5-5": [4, 20], "claude-opus-5": [5, 25], "claude-opus-4-8": [5, 25], "claude-sonnet-5-5": [2, 10], "claude-sonnet-5": [2, 10] };
+const PRIX_MAX = [5, 25]; // modèle de repli inconnu : on prend le plus cher
+function cout(r, modele) {
+  const u = r?.usage || {};
+  const [pe, ps] = [PRIX[modele] || PRIX_MAX, PRIX[r?.model] || PRIX_MAX].reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])]);
+  const entree = (u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.1 * (u.cache_read_input_tokens || 0);
+  return (entree * pe + (u.output_tokens || 0) * ps) / 1e6;
+}
 
 const Exo = z.object({ cle: z.string(), series: z.number(), reps: z.number(), pourquoi: z.string() });
 const Seance = z.object({
@@ -79,11 +89,8 @@ export default async function handler(req, res) {
   const u = await sb("/auth/v1/user", jeton).catch(() => null);
   if (!u || !u.ok) return json(res, 401, { erreur: "auth" });
 
-  // 2. Limite par personne et par jour (fonction compter_ia de supabase.sql ; ignorée si elle n'existe pas encore).
-  const c = await sb("/rest/v1/rpc/compter_ia", jeton, { method: "POST", body: "{}" }).catch(() => null);
-  if (c && c.ok) { const n = Number(await c.json()); if (n > LIMITE) return json(res, 429, { erreur: "limite" }); }
-
-  const corps = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+  let corps;
+  try { corps = (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body) || {}; } catch { return json(res, 400, { erreur: "format" }); }
   const demande = String(corps.demande || "").trim(), contexte = String(corps.contexte || "");
   if (demande.length < 2) return json(res, 400, { erreur: "format" });
   if (demande.length > 800 || contexte.length > 60000) return json(res, 413, { erreur: "trop" });
@@ -93,12 +100,22 @@ export default async function handler(req, res) {
     .filter(i => i && TYPES.includes(i.type) && typeof i.data === "string" && i.data.length < 2_500_000 && /^[A-Za-z0-9+/=]+$/.test(i.data))
     .map(i => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } }));
 
+  // 2. Limite par personne et par jour (fonction compter_ia de supabase.sql), comptée seulement pour une demande valide.
+  // Si le compteur ne répond pas, on refuse : sinon l'IA serait utilisable sans limite.
+  const c = await sb("/rest/v1/rpc/compter_ia", jeton, { method: "POST", body: "{}" }).catch(() => null);
+  if (!c || !c.ok) { console.error("DupFit IA : compteur indisponible", c?.status); return json(res, 503, { erreur: "serveur" }); }
+  if (Number(await c.json()) > LIMITE) return json(res, 429, { erreur: "limite" });
+  // 3. Budget total par personne (fonction cout_ia_total de supabase.sql).
+  const t = await sb("/rest/v1/rpc/cout_ia_total", jeton, { method: "POST", body: "{}" }).catch(() => null);
+  if (!t || !t.ok) { console.error("DupFit IA : budget indisponible", t?.status); return json(res, 503, { erreur: "serveur" }); }
+  if (Number(await t.json()) >= BUDGET) return json(res, 429, { erreur: "budget" });
+
   const mode = ["conseil", "nutrition"].includes(corps.mode) ? corps.mode : "programme";
-  let schema = Seance, systeme = CONSIGNES, texte = null, effort = "medium", jetons = 16000;
+  let schema = Seance, systeme = CONSIGNES, texte = null, effort = "medium", jetons = 16000, modele = "claude-opus-5-5";
   if (mode === "conseil") {
     const histo = (Array.isArray(corps.historique) ? corps.historique : []).slice(-8)
       .map(m => (m && m.role === "assistant" ? "Coach : " : "Utilisateur : ") + String(m?.texte || "").slice(0, 800)).join("\n");
-    schema = Conseil; systeme = CONSIGNES_CONSEIL; effort = "low"; jetons = 4000;
+    schema = Conseil; systeme = CONSIGNES_CONSEIL; effort = "low"; jetons = 4000; modele = "claude-sonnet-5-5"; // réponses courtes : Sonnet, deux fois moins cher
     texte = `${contexte}\n\n${histo ? "Échanges précédents :\n" + histo + "\n\n" : ""}Question de l'utilisateur :\n${demande}`;
   } else if (mode === "nutrition") {
     schema = Nutrition; systeme = CONSIGNES_NUTRITION; jetons = 8000;
@@ -108,7 +125,7 @@ export default async function handler(req, res) {
   try {
     const client = new Anthropic({ apiKey: CLE });
     const r = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
+      model: modele,
       max_tokens: jetons,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -116,6 +133,10 @@ export default async function handler(req, res) {
       system: systeme,
       messages: [{ role: "user", content: [...(mode === "programme" ? images : []), { type: "text", text: texte ?? `${contexte}${images.length ? `\n\n${images.length} image(s) jointe(s) par l'utilisateur (photos ou images tirées d'une vidéo), ci-dessus.` : ""}\n\n<demande_utilisateur>\n${demande}\n</demande_utilisateur>` }] }],
     });
+    // Le coût réel de la demande est ajouté au compteur de la personne, même en cas de refus.
+    const euros = cout(r, modele);
+    const a = await sb("/rest/v1/rpc/ajouter_cout_ia", jeton, { method: "POST", body: JSON.stringify({ p_euros: Math.round(euros * 1e6) / 1e6 }) }).catch(() => null);
+    if (!a || !a.ok) console.error("DupFit IA : coût non enregistré", euros.toFixed(4), a?.status);
     if (r.stop_reason === "refusal") return json(res, 422, { erreur: "refus" });
     if (!r.parsed_output) return json(res, 502, { erreur: "format" });
     return json(res, 200, r.parsed_output);

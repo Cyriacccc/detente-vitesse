@@ -25,12 +25,12 @@ Gardé dans `localStorage` (clé `DV_KEY`, par utilisateur) et synchronisé dans
 - Programmes, séances guidées, exercices en 3D, rappels (.ics / Google Agenda, pas de notifications web).
 - **Coach IA** (onglet `#coach`), 3 modes : *Programme* (crée un PROGRAMME de plusieurs semaines et séances, jamais une seule séance ; dictée vocale + photos/vidéo, la vidéo = 4 images), *Nutrition* (calories, macros, repas), *Questions* (conseils sur les exercices de l'appli). « Suivre ce programme » le met en programme principal en haut de l'accueil et du Suivi.
 - **Suivi** (`#suivi`), 2 vues : *Entraînement* (bilan de semaine, progression par muscle, mannequin) et *Nutrition* (calories du jour, mannequin qui prend la silhouette taille/poids et se colore selon les calories, poids/IMC, graphique 14 jours).
-- **Groupes** (`#groupes`, version en ligne seulement) : code d'invitation à 6 caractères, séances de la semaine de chacun, séries, fil d'activité. Seuls pseudo + résumé des séances sont partagés.
+- **Groupes** (`#groupes`, version en ligne seulement) : code d'invitation à 8 caractères (anciens codes à 6 encore valables), séances de la semaine de chacun, séries, fil d'activité. Seuls pseudo + résumé des séances sont partagés.
 
 ## IA (api/coach.js)
-- Modèle `claude-opus-5-5`, `client.beta.messages.parse` avec sortie structurée (zod), beta `server-side-fallback-2026-07-01` + `fallbacks: "default"`.
+- Modèle `claude-opus-5-5` (Programme, Nutrition) et `claude-sonnet-5-5` (Questions), `client.beta.messages.parse` avec sortie structurée (zod), beta `server-side-fallback-2026-07-01` + `fallbacks: "default"`.
 - Corps de requête : `{mode: "programme"|"conseil"|"nutrition", demande, contexte, images?, historique?}`. Les consignes serveur sont copiées des constantes client `IA_CONSIGNES`, `IA_CONSEIL`, `IA_NUTRI` de `index.html` : **les garder synchronisées**.
-- Vérifie le jeton Supabase (`/auth/v1/user`), limite par jour via la RPC `compter_ia` (variable `DUPFIT_IA_LIMITE`, 20 par défaut).
+- Vérifie le jeton Supabase (`/auth/v1/user`), limite par jour via la RPC `compter_ia` (variable `DUPFIT_IA_LIMITE`, 20 par défaut) et un budget total par personne via les RPC `cout_ia_total` / `ajouter_cout_ia` (table `cout_ia`, variable `DUPFIT_IA_BUDGET` en euros, 1 par défaut ; coût calculé depuis `usage`, 1 $ compté 1 €). Si un compteur ne répond pas, la demande est refusée.
 - Clé lue dans `CLE_API_ANTHROPIC` (puis `ANTHROPIC_API_KEY`, qui contient une ancienne clé invalide à supprimer dans Vercel).
 
 ## Hébergement

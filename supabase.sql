@@ -85,7 +85,8 @@ begin
   if auth.uid() is null then raise exception 'non connecté'; end if;
   if (select count(*) from membres where user_id = auth.uid()) >= 10 then raise exception 'trop de groupes'; end if;
   loop
-    c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+    -- 8 caractères tirés d'un UUID aléatoire (plus dur à deviner ; les anciens codes à 6 restent valables)
+    c := upper(substr(md5(gen_random_uuid()::text), 1, 8));
     exit when not exists (select 1 from groupes where code = c);
   end loop;
   insert into groupes (nom, code, cree_par) values (left(trim(p_nom), 40), c, auth.uid()) returning id into g;
@@ -118,3 +119,39 @@ revoke all on public.membres, public.groupes from anon, authenticated;
 grant select, delete on public.membres to authenticated;
 grant update (pseudo, stats, maj) on public.membres to authenticated;
 grant select on public.groupes to authenticated;
+
+-- Sécurité (décembre 2026) : les stats partagées dans un groupe restent petites.
+alter table public.membres drop constraint if exists stats_taille;
+alter table public.membres add constraint stats_taille check (pg_column_size(stats) < 4000) not valid;
+
+-- DupFit IA : budget total par personne (1 € par défaut, fixé sur Vercel avec DUPFIT_IA_BUDGET).
+-- Le serveur ajoute le coût réel de chaque demande. Personne ne peut baisser son compteur.
+create table if not exists public.cout_ia (
+  user_id uuid primary key references auth.users on delete cascade,
+  euros numeric(12,6) not null default 0,
+  maj timestamptz not null default now()
+);
+alter table public.cout_ia enable row level security;
+revoke all on public.cout_ia from anon, authenticated;
+
+create or replace function public.cout_ia_total() returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce((select euros from cout_ia where user_id = auth.uid()), 0)
+$$;
+
+create or replace function public.ajouter_cout_ia(p_euros numeric) returns numeric
+language plpgsql security definer set search_path = public as $$
+declare v numeric;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if p_euros is null or p_euros < 0 or p_euros > 10 then raise exception 'montant invalide'; end if;
+  insert into cout_ia (user_id, euros) values (auth.uid(), p_euros)
+  on conflict (user_id) do update set euros = cout_ia.euros + p_euros, maj = now()
+  returning euros into v;
+  return v;
+end $$;
+
+revoke all on function public.cout_ia_total() from public, anon;
+revoke all on function public.ajouter_cout_ia(numeric) from public, anon;
+grant execute on function public.cout_ia_total() to authenticated;
+grant execute on function public.ajouter_cout_ia(numeric) to authenticated;

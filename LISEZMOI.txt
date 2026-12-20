@@ -11,8 +11,8 @@ Chaque utilisateur s'inscrit avec son e-mail ; ses données sont visibles par lu
 
 DUPFIT IA (coach qui adapte la séance)
 1. Crée une clé API sur https://platform.claude.com (compte Claude Console, séparé de claude.ai ; facturé à l'usage, ajoute un peu de crédit et une limite de dépense).
-2. Vercel > ton projet > Settings > Environment Variables : ajoute CLE_API_ANTHROPIC (ou ANTHROPIC_API_KEY) = ta clé (Production). Optionnel : DUPFIT_IA_LIMITE = nombre de demandes par personne et par jour (20 par défaut).
+2. Vercel > ton projet > Settings > Environment Variables : ajoute CLE_API_ANTHROPIC (ou ANTHROPIC_API_KEY) = ta clé (Production). Optionnel : DUPFIT_IA_LIMITE = nombre de demandes par personne et par jour (20 par défaut). DUPFIT_IA_BUDGET = crédit d'IA total par personne, en euros (1 par défaut).
 3. Supabase > SQL Editor : relance supabase.sql (ajoute le compteur de demandes compter_ia).
 4. Redéploie le projet sur Vercel.
 La clé reste sur le serveur (api/coach.js) : seules les personnes connectées peuvent appeler l'IA.
-Modèle : claude-opus-5-5, avec repli automatique sur un autre modèle Claude si une demande est refusée (paramètre fallbacks).
+Modèles : claude-opus-5-5 (programmes, nutrition) et claude-sonnet-5-5 (questions), avec repli automatique sur un autre modèle Claude si une demande est refusée (paramètre fallbacks).

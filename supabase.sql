@@ -155,3 +155,41 @@ revoke all on function public.cout_ia_total() from public, anon;
 revoke all on function public.ajouter_cout_ia(numeric) from public, anon;
 grant execute on function public.cout_ia_total() to authenticated;
 grant execute on function public.ajouter_cout_ia(numeric) to authenticated;
+
+-- ===== Un seul programme de musculation et un seul plan nutrition créés par DupFit IA, par personne =====
+-- Appelé par api/coach.js avec le jeton de la personne. reserver_generation compte avant l'appel à Claude (renvoie false si déjà fait) ;
+-- rendre_generation annule la réservation si Claude a échoué, 2 fois au plus et dans les 15 minutes (pour éviter les abus).
+create table if not exists public.generations_ia (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  mode text not null check (mode in ('programme', 'nutrition')),
+  n int not null default 0,
+  rendus int not null default 0,
+  maj timestamptz not null default now(),
+  primary key (user_id, mode)
+);
+alter table public.generations_ia enable row level security;
+revoke all on public.generations_ia from anon, authenticated;
+
+create or replace function public.reserver_generation(p_mode text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v int;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if p_mode not in ('programme', 'nutrition') then raise exception 'mode inconnu'; end if;
+  insert into generations_ia (user_id, mode, n, maj) values (auth.uid(), p_mode, 1, now())
+  on conflict (user_id, mode) do update set n = generations_ia.n + 1, maj = now() where generations_ia.n < 1
+  returning n into v;
+  return v is not null;
+end $$;
+revoke all on function public.reserver_generation(text) from public, anon;
+grant execute on function public.reserver_generation(text) to authenticated;
+
+create or replace function public.rendre_generation(p_mode text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  update generations_ia set n = n - 1, rendus = rendus + 1
+  where user_id = auth.uid() and mode = p_mode and n > 0 and rendus < 2 and maj > now() - interval '15 minutes';
+end $$;
+revoke all on function public.rendre_generation(text) from public, anon;
+grant execute on function public.rendre_generation(text) to authenticated;

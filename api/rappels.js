@@ -1,7 +1,7 @@
 // DupFit : envoi des notifications (rappels de séance et de nutrition).
 // Appelé toutes les 10 minutes par pg_cron (Supabase) avec l'en-tête x-rappels. Aucune clé secrète ici :
 // le mot de passe arrive avec l'appel, et la fonction rappels_dus (supabase.sql) ne répond qu'avec le bon mot de passe.
-import webpush from "web-push";
+import * as webpush from "web-push";
 
 const SB_URL = process.env.SUPABASE_URL || "https://wmefikjvmqealolnunez.supabase.co";
 const SB_CLE = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_L2pzhWr0X02KDjq2Kn6Icw_0nS7TESD";

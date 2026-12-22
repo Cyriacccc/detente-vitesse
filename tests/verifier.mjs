@@ -14,7 +14,7 @@ let ko = 0;
 const ok = (c, m) => { console.log((c ? "OK   " : "ERREUR ") + m); if (!c) ko++; };
 const syntaxe = (f, nom) => { try { execFileSync(process.execPath, ["--check", f], { stdio: "pipe" }); ok(true, "syntaxe " + nom); } catch (e) { ok(false, "syntaxe " + nom + "\n" + String(e.stderr).slice(0, 400)); } };
 
-for (const f of ["athlete.js", "comptes.js", "moteur.js", "mouvements.js", "sw.js", "api/coach.js"]) syntaxe(join(R, f), f);
+for (const f of ["athlete.js", "comptes.js", "moteur.js", "mouvements.js", "sw.js", "api/coach.js", "api/rappels.js"]) syntaxe(join(R, f), f);
 for (const h of ["index.html", "connexion.html"]) {
   const s = readFileSync(join(R, h), "utf8"); let i = 0;
   for (const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g)) { const f = join(tmp, h + i + ".js"); writeFileSync(f, m[1]); syntaxe(f, h + " script " + ++i); }

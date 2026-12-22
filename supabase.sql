@@ -193,3 +193,141 @@ begin
 end $$;
 revoke all on function public.rendre_generation(text) from public, anon;
 grant execute on function public.rendre_generation(text) to authenticated;
+
+-- ===== Notifications : rappels de séance et de nutrition =====
+-- Toutes les 10 minutes, pg_cron appelle api/rappels (Vercel) avec le mot de passe de push_config ; api/rappels demande à rappels_dus
+-- les notifications à envoyer (d'après la partie "push" des données de chaque personne) et les envoie aux téléphones abonnés.
+-- Les valeurs secrètes de push_config (mot de passe, clé privée) ne sont jamais écrites dans ce fichier : elles sont insérées à part.
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+
+create table if not exists public.push_abos (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  maj timestamptz not null default now()
+);
+create table if not exists public.push_config (
+  id int primary key default 1 check (id = 1),
+  secret text not null,
+  vapid_pub text not null,
+  vapid_priv text not null
+);
+create table if not exists public.push_envoyes (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  cle text not null,
+  le timestamptz not null default now(),
+  primary key (user_id, cle)
+);
+alter table public.push_abos enable row level security;
+alter table public.push_config enable row level security;
+alter table public.push_envoyes enable row level security;
+revoke all on public.push_abos, public.push_config, public.push_envoyes from anon, authenticated;
+
+-- Abonnement d'un téléphone (appelé par l'appli, personne connectée). 10 appareils au plus par personne.
+create or replace function public.enregistrer_push(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if p_endpoint !~ '^https://' or length(p_endpoint) > 1000 or length(p_p256dh) > 200 or length(p_auth) > 100 then raise exception 'abonnement invalide'; end if;
+  insert into push_abos (endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth, maj = now();
+  delete from push_abos where user_id = auth.uid() and endpoint in
+    (select endpoint from push_abos where user_id = auth.uid() order by maj desc offset 10);
+end $$;
+create or replace function public.retirer_push(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  delete from push_abos where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+revoke all on function public.enregistrer_push(text, text, text), public.retirer_push(text) from public, anon;
+grant execute on function public.enregistrer_push(text, text, text), public.retirer_push(text) to authenticated;
+
+-- Notifications dues dans les 20 dernières minutes (chacune n'est envoyée qu'une fois, grâce à push_envoyes).
+-- data.push = {tz, av (minutes avant la séance), fin (ms), seances:[{j 1=lundi..7, h "18:00", t titre}], n:["13:30","20:30"], pesee:"08:00"}
+create or replace function public.rappels_dus(p_secret text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  cfg push_config; r record; d jsonb; nut jsonb; s jsonb; h text; loc timestamp; t timestamp; k int;
+  envois jsonb := '[]'; jour text; mange int; obj int; corps text;
+begin
+  select * into cfg from push_config where id = 1;
+  if cfg.secret is null or p_secret is distinct from cfg.secret then raise exception 'refusé'; end if;
+  delete from push_envoyes where le < now() - interval '3 days';
+  for r in select dn.user_id, dn.data from donnees dn
+           where dn.data ? 'push' and exists (select 1 from push_abos a where a.user_id = dn.user_id) loop
+    begin
+      d := r.data->'push'; nut := r.data->'nut';
+      loc := now() at time zone coalesce(nullif(d->>'tz', ''), 'Europe/Paris');
+      -- Séances : rappel "av" minutes avant (aujourd'hui ou demain, pour une séance tôt le matin)
+      if coalesce((d->>'fin')::bigint, 0) = 0 or (d->>'fin')::bigint > extract(epoch from now()) * 1000 then
+        for s in select * from jsonb_array_elements(coalesce(d->'seances', '[]')) loop
+          for k in 0..1 loop
+            t := (loc::date + k) + (s->>'h')::time;
+            if extract(isodow from t) = (s->>'j')::int
+               and t - make_interval(mins => coalesce((d->>'av')::int, 120)) between loc - interval '20 minutes' and loc then
+              insert into push_envoyes (user_id, cle) values (r.user_id, 's' || to_char(t, 'YYYYMMDDHH24MI')) on conflict do nothing;
+              if found then envois := envois || jsonb_build_object('u', r.user_id, 'titre', 'Séance à ' || (s->>'h'),
+                'corps', left(coalesce(s->>'t', 'Ta séance'), 80) || ' : prépare tes affaires, on y va !', 'url', './#programmes'); end if;
+            end if;
+          end loop;
+        end loop;
+      end if;
+      -- Nutrition : calories mangées et restantes, aux heures choisies
+      if nut ? 'plan' then
+        jour := to_char(loc, 'YYYY-MM-DD');
+        for h in select jsonb_array_elements_text(coalesce(d->'n', '[]')) loop
+          t := loc::date + h::time;
+          if t between loc - interval '20 minutes' and loc then
+            insert into push_envoyes (user_id, cle) values (r.user_id, 'n' || to_char(t, 'YYYYMMDDHH24MI')) on conflict do nothing;
+            if found then
+              mange := round(coalesce((nut->'j'->>jour)::numeric, 0));
+              obj := round(coalesce((nut->'o'->>jour)::numeric, (nut->'plan'->>'calories')::numeric));
+              corps := case
+                when mange = 0 then 'Rien de noté pour l''instant. Ton objectif du jour : ' || replace(to_char(obj, 'FM999,999'), ',', ' ') || ' kcal.'
+                when obj - mange > obj * 0.05 then 'Tu as mangé ' || replace(to_char(mange, 'FM999,999'), ',', ' ') || ' kcal. Il t''en reste '
+                  || replace(to_char(obj - mange, 'FM999,999'), ',', ' ') || ' pour atteindre ' || replace(to_char(obj, 'FM999,999'), ',', ' ') || '.'
+                when mange - obj > obj * 0.1 then 'Tu as mangé ' || replace(to_char(mange, 'FM999,999'), ',', ' ') || ' kcal : '
+                  || replace(to_char(mange - obj, 'FM999,999'), ',', ' ') || ' au-dessus de ton objectif.'
+                else 'Tu as mangé ' || replace(to_char(mange, 'FM999,999'), ',', ' ') || ' kcal : objectif du jour atteint !' end;
+              envois := envois || jsonb_build_object('u', r.user_id, 'titre', 'Tes calories du jour', 'corps', corps, 'url', './#suivi');
+            end if;
+          end if;
+        end loop;
+        -- Pesée du lundi
+        if d ? 'pesee' and extract(isodow from loc) = 1 then
+          t := loc::date + (d->>'pesee')::time;
+          if t between loc - interval '20 minutes' and loc then
+            insert into push_envoyes (user_id, cle) values (r.user_id, 'p' || to_char(t, 'YYYYMMDD')) on conflict do nothing;
+            if found then envois := envois || jsonb_build_object('u', r.user_id, 'titre', 'C''est lundi : pesée',
+              'corps', 'Pèse-toi avant le petit-déjeuner et note ton poids dans DupFit.', 'url', './#suivi'); end if;
+          end if;
+        end if;
+      end if;
+    exception when others then null; -- une donnée abîmée ne bloque pas les autres personnes
+    end;
+  end loop;
+  return jsonb_build_object('pub', cfg.vapid_pub, 'priv', cfg.vapid_priv, 'envois',
+    (select coalesce(jsonb_agg(jsonb_build_object('endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth,
+       'titre', e->>'titre', 'corps', e->>'corps', 'url', e->>'url')), '[]')
+     from jsonb_array_elements(envois) e join push_abos a on a.user_id = (e->>'u')::uuid));
+end $$;
+-- Appareil qui n'existe plus (le service de notifications répond 404/410)
+create or replace function public.push_oublier(p_secret text, p_endpoint text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_secret is distinct from (select secret from push_config where id = 1) then raise exception 'refusé'; end if;
+  delete from push_abos where endpoint = p_endpoint;
+end $$;
+-- Appelables sans compte (par api/rappels), mais inutilisables sans le mot de passe de push_config.
+revoke all on function public.rappels_dus(text), public.push_oublier(text, text) from public;
+grant execute on function public.rappels_dus(text), public.push_oublier(text, text) to anon, authenticated;
+
+-- Toutes les 10 minutes (le mot de passe est lu dans push_config au moment de l'appel)
+select cron.schedule('dupfit-rappels', '*/10 * * * *', $cron$
+  select net.http_post(
+    url := 'https://dupfit.vercel.app/api/rappels',
+    headers := jsonb_build_object('content-type', 'application/json', 'x-rappels', (select secret from public.push_config where id = 1)),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000)
+$cron$);

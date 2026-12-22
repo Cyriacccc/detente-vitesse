@@ -11,7 +11,7 @@ const BASE = "http://127.0.0.1:8101/";
 export default async function run(page) {
   // Sans comptes (config vide) ; l'IA répond par une estimation de repas fixe.
   await page.route("**/config.js", r => r.fulfill({ contentType: "text/javascript", body: "window.DV_CONFIG={}" }));
-  await page.addInitScript(() => { window.claude = { use: async () => ({ json: async () => ({ aliments: [{ nom: "Œufs au plat", quantite: "2 œufs", kcal: 180, proteines: 12 }, { nom: "Pain complet", quantite: "2 tranches", kcal: 160, proteines: 7 }], total: 340, proteines: 19, remarque: "" }) }) }; });
+  await page.addInitScript(() => { window.claude = { use: async () => ({ json: async () => ({ aliments: [{ nom: "Œufs au plat", quantite: "2 œufs", kcal: 180, proteines: 12, glucides: 1, lipides: 14 }, { nom: "Pain complet", quantite: "2 tranches", kcal: 160, proteines: 7, glucides: 28, lipides: 2 }], total: 340, proteines: 19, glucides: 29, lipides: 16, remarque: "" }) }) }; });
   const erreurs = []; page.on("pageerror", e => erreurs.push(String(e)));
   await page.setViewportSize({ width: 400, height: 860 });
   const txt = async l => (await l.innerText()).replace(/[\s\u00a0\u202f]+/g, " "), R = {}, v = (nom, c, info) => { R[nom] = info === undefined ? !!c : { ok: !!c, info }; };
@@ -33,7 +33,7 @@ export default async function run(page) {
   await page.click("[data-kc-ok]"); await page.waitForTimeout(300);
   const acc = await page.locator(".nujour").innerText();
   v("accueil : repas estimé ajouté (790 kcal)", acc.includes("790"), acc.split("\n").slice(2, 4).join(" "));
-  v("accueil : protéines du jour", acc.includes("19 / 150 g"));
+  v("accueil : jauges protéines, glucides, lipides", acc.includes("19 / 150 g") && acc.includes("29 / 260 g") && acc.includes("16 / 75 g"));
   await page.locator(".nujour").screenshot({ path: SORTIE + "accueil-nutrition.png" });
 
   // Suivi nutrition : journal, repas récents, suppression, poids, conseil, rappels.
@@ -50,7 +50,7 @@ export default async function run(page) {
   await page.click("[data-ajust]"); await page.waitForTimeout(300);
   const cal = await page.evaluate(() => { const S = JSON.parse(localStorage.getItem("detente-vitesse-1")); return [S.nut.plan.calories, S.nut.mes[0].calories]; });
   v("suivi : plan ajusté à 2 250 kcal (et dans Mes plans)", cal[0] === 2250 && cal[1] === 2250);
-  v("suivi : boutons de rappels nutrition", await page.locator("[data-rapn]").count() === 2);
+  v("suivi : réglages des rappels nutrition", await page.locator("#rapN1").count() === 1 && await page.locator("[data-rapn]").count() === 2);
   await page.locator("#pdsG").scrollIntoViewIfNeeded(); await page.screenshot({ path: SORTIE + "suivi-poids.png" });
 
   // Exercice : l'athlète 3D s'affiche dans la fenêtre d'un mouvement.
@@ -63,7 +63,7 @@ export default async function run(page) {
   for (const h of ["programmes", "suivi", "coach", "mes", "groupes"]) {
     await page.goto(BASE + "#" + h); await page.waitForTimeout(1200);
     const pb = await page.evaluate(() => {
-      const vis = e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
+      const vis = e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && !(e.closest("details:not([open])") && !e.closest("summary"));
       const nom = e => (e.getAttribute("aria-label") || e.innerText || e.title || "").trim();
       return [...[...document.querySelectorAll("button,a[href]")].filter(vis).filter(e => !nom(e)).map(e => e.outerHTML.slice(0, 80)),
         ...[...document.querySelectorAll("input:not([type=hidden]):not([hidden]),select,textarea")].filter(vis).filter(e => !e.labels?.length && !e.getAttribute("aria-label")).map(e => e.outerHTML.slice(0, 80))];

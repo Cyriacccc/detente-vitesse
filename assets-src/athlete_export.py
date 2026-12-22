@@ -1,11 +1,12 @@
 # DupFit : construit l'athlète du Suivi et l'exporte en athlete.bin (exécuté dans Blender).
 # Il faut dans la scène : "ath_bas" (corps, multires niveau 1 appliqué) et "ath_haut" (niveau 3, pour le relief).
 # Format athlete.bin (petit-boutiste) :
-#   Uint32 [magie 0x31485441 "ATH1", nb sommets, nb indices, 0]
+#   Uint32 [magie 0x32485441 "ATH2" (0x31485441 "ATH1" : sans squelette), nb sommets, nb indices, 0]
 #   Float32 [min x,y,z, taille x,y,z]          (repère three.js : y haut, +z devant)
 #   Uint16 x3 par sommet  : position quantifiée dans la boîte
 #   Int8 x4 par sommet    : normale (x,y,z) * 127, matière
 #   Uint8 x4 par sommet   : muscle, poids du muscle, graisse, poils
+#   (ATH2 seulement) Uint8 x4 os, Uint8 x4 poids des os (somme 255) : peau du squelette, voir athlete_rig.py
 #   Uint16 indices des triangles
 # Matières : 0 peau, 1 cheveux, 2 boxer, 3 ceinture du boxer, 4 blanc de l'œil, 5 iris, 6 pupille
 import bpy, numpy as np, struct, math, sys, importlib
@@ -13,7 +14,8 @@ import bpy, numpy as np, struct, math, sys, importlib
 DOSSIER = r"C:/Users/info/Documents/DupFit/detente-vitesse/"
 sys.path.insert(0, DOSSIER + "assets-src")
 import athlete_zones as Z
-importlib.reload(Z)
+import athlete_rig as R
+importlib.reload(Z); importlib.reload(R)
 
 
 def lisse_val(v, aretes, n_iter):
@@ -50,11 +52,12 @@ def interp_az(az, table):
     return np.interp(az, k, v)
 
 
-def construire():
-    lo = bpy.data.objects["ath_bas"]; hi = bpy.data.objects["ath_haut"]; me = lo.data
+def construire(leger=True):
+    lo = R.alleger() if leger else bpy.data.objects["ath_bas"]; hi = bpy.data.objects["ath_haut"]; me = lo.data
     n = len(me.vertices)
     P = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3)
     Ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", Ed); Ed = Ed.reshape(-1, 2)
+    si, sw, sans = R.poids(lo)
     N, T = normales(lo, hi)
     x, y, z = P[:, 0], P[:, 1], P[:, 2]; ax = np.abs(x)
 
@@ -106,13 +109,13 @@ def construire():
 
     mat = np.zeros(n, np.int8)
 
-    parts = [dict(P=P, N=N, T=T, mat=mat, idm=idm, w=w, fat=fat, poil=poil)]
+    parts = [dict(P=P, N=N, T=T, mat=mat, idm=idm, w=w, fat=fat, poil=poil, si=si, sw=sw)]
 
     def coque(masque, off, mats):
         f = masque[T].all(1); Tt = T[f]
         u = np.unique(Tt); remap = -np.ones(n, np.int64); remap[u] = np.arange(len(u))
         Pc = P[u] + N[u] * off[u][:, None]
-        return dict(P=Pc, N=N[u], T=remap[Tt], mat=mats[u], idm=idm[u], w=w[u], fat=fat[u], poil=bord[u] if mats[u].max() == 1 else np.zeros(len(u), np.float32))
+        return dict(P=Pc, N=N[u], T=remap[Tt], mat=mats[u], idm=idm[u], w=w[u], fat=fat[u], poil=bord[u] if mats[u].max() == 1 else np.zeros(len(u), np.float32), si=si[u], sw=sw[u])
 
     # Coque des cheveux
     parts.append(coque(cheveux, ep, np.ones(n, np.int8)))
@@ -145,33 +148,35 @@ def construire():
         avant = -(Pw[:, 1] - c[1]) / r
         me_ = np.where(avant > 0.93, 6, np.where(avant > 0.78, 5, 4)).astype(np.int8)
         k = len(Pw)
-        parts.append(dict(P=Pw.astype(np.float32), N=Ne.astype(np.float32), T=Te, mat=me_, idm=np.zeros(k, np.uint8), w=np.zeros(k, np.float32), fat=np.zeros(k, np.float32), poil=np.zeros(k, np.float32)))
+        parts.append(dict(P=Pw.astype(np.float32), N=Ne.astype(np.float32), T=Te, mat=me_, idm=np.zeros(k, np.uint8), w=np.zeros(k, np.float32), fat=np.zeros(k, np.float32), poil=np.zeros(k, np.float32),
+                          si=np.tile(np.array([R.NOMS.index("tete"), 0, 0, 0], np.uint8), (k, 1)), sw=np.tile(np.array([255, 0, 0, 0], np.uint8), (k, 1))))
 
     # Assemblage
-    Ps, Ns, Ts, A, Ms = [], [], [], [], []
+    Ps, Ns, Ts, A, Ms, SI, SW = [], [], [], [], [], [], []
     base = 0
     for p in parts:
-        Ps.append(p["P"]); Ns.append(p["N"]); Ts.append(p["T"] + base); Ms.append(p["mat"])
+        Ps.append(p["P"]); Ns.append(p["N"]); Ts.append(p["T"] + base); Ms.append(p["mat"]); SI.append(p["si"]); SW.append(p["sw"])
         A.append(np.stack([p["idm"].astype(np.float32), np.round(p["w"] * 255), np.round(p["fat"] * 255), np.round(p["poil"] * 255)], 1))
         base += len(p["P"])
     Pa = np.concatenate(Ps); Na = np.concatenate(Ns); Ta = np.concatenate(Ts); Aa = np.concatenate(A).astype(np.uint8); Ma = np.concatenate(Ms)
     # Blender (z haut, -y devant) -> three.js (y haut, +z devant)
     Pt = np.stack([Pa[:, 0], Pa[:, 2], -Pa[:, 1]], 1); Nt = np.stack([Na[:, 0], Na[:, 2], -Na[:, 1]], 1)
-    return Pt, Nt, Ta, Aa, Ma
+    print("sommets sans poids de peau :", sans)
+    return Pt, Nt, Ta, Aa, Ma, np.concatenate(SI), np.concatenate(SW)
 
 
-def ecrire(Pt, Nt, Ta, Aa, Ma, chemin=DOSSIER + "athlete.bin"):
+def ecrire(Pt, Nt, Ta, Aa, Ma, SI, SW, chemin=DOSSIER + "athlete.bin"):
     nv = len(Pt); assert nv < 65536, nv
     mn = Pt.min(0); tl = Pt.max(0) - mn
     q = np.round((Pt - mn) / tl * 65535).astype(np.uint16)
     nn = np.round(np.clip(Nt, -1, 1) * 127).astype(np.int8)
     nm = np.concatenate([nn, Ma[:, None].astype(np.int8)], 1)
     with open(chemin, "wb") as f:
-        f.write(struct.pack("<4I", 0x31485441, nv, Ta.size, 0))
+        f.write(struct.pack("<4I", 0x32485441, nv, Ta.size, 0))
         f.write(struct.pack("<6f", *mn, *tl))
-        f.write(q.tobytes()); f.write(nm.tobytes()); f.write(Aa.tobytes())
+        f.write(q.tobytes()); f.write(nm.tobytes()); f.write(Aa.tobytes()); f.write(SI.tobytes()); f.write(SW.tobytes())
         f.write(Ta.astype(np.uint16).tobytes())
-    return {"sommets": int(nv), "triangles": int(Ta.size // 3), "octets": 40 + nv * 14 + Ta.size * 2}
+    return {"sommets": int(nv), "triangles": int(Ta.size // 3), "octets": 40 + nv * 22 + Ta.size * 2}
 
 
 def lancer():
